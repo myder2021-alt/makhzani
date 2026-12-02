@@ -132,15 +132,15 @@ if(r)parts.push(b(r));return parts.join(' و')}
 function render(){
 if(window.HIDE_TABS.indexOf(tab)>=0)tab='home';$('#nav').innerHTML=tabs.filter(t=>window.HIDE_TABS.indexOf(t[0])<0).map(([k,v])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')">${v}</button>`).join('');
 const a=$('#app');
-if(tab==='home')a.innerHTML=home();else if(tab==='products')a.innerHTML=products();else if(tab==='clients')a.innerHTML=clients();else if(tab==='recv')a.innerHTML=recv();else if(tab==='stats')a.innerHTML=stats();else if(tab==='docs')a.innerHTML=view?sheet(S.docs.find(d=>d.id===view)):draft?form():docs();else if(tab==='credit')a.innerHTML=credit();else a.innerHTML=backup();
+if(tab==='home')a.innerHTML=home();else if(tab==='products')a.innerHTML=products();else if(tab==='clients')a.innerHTML=stmt?stmtView():clients();else if(tab==='recv')a.innerHTML=recv();else if(tab==='stats')a.innerHTML=stats();else if(tab==='docs')a.innerHTML=combo?comboView():view?sheet(S.docs.find(d=>d.id===view)):draft?form():docs();else if(tab==='credit')a.innerHTML=credit();else a.innerHTML=backup();
 }
 const selP=new Set();
-function selList(){return tab==='products'?S.products:tab==='clients'?S.clients:tab==='docs'?S.docs:tab==='recv'?(S.receipts||[]):[]}
+function selList(){return tab==='products'?S.products:tab==='clients'?S.clients:tab==='docs'?S.docs.filter(d=>!d.merged):tab==='recv'?(S.receipts||[]):[]}
 function selClr(){selP.clear();render()}
 function selAllP(){selList().forEach(p=>selP.add(p.id));render()}
 function toggleP(id){selP.has(id)?selP.delete(id):selP.add(id);render()}
 function selHint(){return selP.size?'':`<div class="noprint" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 8px"><small style="color:#777">اضغط مطولاً على سطر لتحديده</small><button class="btn g s" onclick="selAllP()">تحديد الكل</button></div>`}
-function selBar(){return selP.size?`<div class="selbar noprint"><b><span>تم اختيار</span> ${selP.size}</b><span style="flex:1"></span><button class="btn g s" onclick="selAllP()">تحديد الكل</button><button class="btn g s" onclick="selClr()">إلغاء التحديد</button><button class="btn s" onclick="delSel()">حذف المحدد</button></div>`:''}
+function selBar(){return selP.size?`<div class="selbar noprint"><b><span>تم اختيار</span> ${selP.size}</b><span style="flex:1"></span><button class="btn g s" onclick="selAllP()">تحديد الكل</button><button class="btn g s" onclick="selClr()">إلغاء التحديد</button>${tab==='docs'?`<button class="btn k s" onclick="printSelDocs()">🖨️ طباعة المحدد</button><button class="btn k s" onclick="mergeSelDocs()">🔀 دمج في بون واحد</button>`:''}<button class="btn s" onclick="delSel()">حذف المحدد</button></div>`:''}
 function delSel(){const T=x=>window.tr?tr(x):x,ids=new Set(selP),n=ids.size,k=tab;if(!n)return;
 const lbl={products:'حذف المنتجات المحددة؟',clients:'حذف الزبائن المحددين؟',docs:'حذف الوثائق المحددة؟',recv:'حذف الاستلامات المحددة؟'}[k];
 let extra='';if(k==='clients'){const m=S.docs.filter(d=>ids.has(d.client)).length;if(m)extra='\n'+T('عدد الوثائق المرتبطة بهم:')+' '+m}
@@ -200,9 +200,9 @@ function tkDoc(h,src){return '<!doctype html><html><head><meta charset="utf-8"><
 function tkPrint(){var im=document.querySelector('#tko>img'),h=im&&im.naturalWidth?Math.ceil(72*im.naturalHeight/im.naturalWidth)+1:200,w=null;try{w=window.open('','_blank','width=420,height=600')}catch(e){}if(w&&w.document){w.document.open();w.document.write(tkDoc(h,window.__tk));w.document.close();var go=function(){try{w.focus();w.print()}catch(e){}};var t=w.document.getElementById('t');if(t&&!t.complete)t.onload=function(){setTimeout(go,150)};else setTimeout(go,150);try{w.onafterprint=function(){w.close()}}catch(e){}return}
 var st=document.getElementById('tkpg');if(!st){st=document.createElement('style');st.id='tkpg';document.head.appendChild(st)}st.textContent='@page{size:80mm '+h+'mm;margin:0}@media print{html,body.tkp{direction:ltr!important;width:100%!important;height:'+h+'mm!important;min-height:0!important;max-height:'+h+'mm!important;overflow:hidden!important;margin:0!important;padding:0!important}body.tkp #tko{direction:ltr!important;width:100%!important;box-sizing:border-box!important;left:auto!important;right:auto!important;height:auto!important;min-height:0!important;max-height:none!important;inset:auto!important;margin:0!important;page-break-after:avoid!important;break-after:avoid!important}body.tkp #tko>img{page-break-after:avoid!important;break-after:avoid!important}}';document.body.classList.add('tkp');var r=function(){document.body.classList.remove('tkp');window.removeEventListener('afterprint',r)};window.addEventListener('afterprint',r);window.print()}
 function tkSend(){var d=S.docs.find(function(x){return x.id===view});if(!d)return;window.__tkb=tkB64(tkEscpos(tkCanvas(d)));location.href='rawbt:base64,'+window.__tkb}
-function go(t){selP.clear();tab=t;view=null;draft=null;edit=null;render();scrollTo(0,0)}
+function go(t){selP.clear();tab=t;view=null;draft=null;edit=null;combo=null;stmt=null;render();scrollTo(0,0)}
 function home(){
-const inv=S.docs.filter(d=>d.type==='facture');const paid=inv.filter(d=>d.paid);
+const inv=S.docs.filter(d=>d.type==='facture'&&!d.merged);const paid=inv.filter(d=>d.paid);
 const sum=a=>a.reduce((x,d)=>x+totals(d).ttc,0);const sumP=a=>a.reduce((x,d)=>x+paidAmt(d),0);
 const mo=today().slice(0,7);const mi=inv.filter(d=>d.date.startsWith(mo));
 const low=stockAlerts();
@@ -214,7 +214,7 @@ return `<div class="grid"><div class="kpi"><small>مبيعات هذا الشهر
 <div class="kpi"><small>مدفوع</small><div>${fmt(sumP(inv))} د.م</div></div>
 <div class="kpi"><small>غير مدفوع</small><div>${fmt(sum(inv)-sumP(inv))} د.م</div></div>
 <div class="kpi"><small>قيمة المخزون (سعر الشراء)</small><div>${fmt(val)} د.م</div></div>
-<div class="kpi"><small>عروض ثمن مفتوحة</small><div>${S.docs.filter(d=>d.type==='devis'&&!d.converted).length}</div></div></div>
+<div class="kpi"><small>عروض ثمن مفتوحة</small><div>${S.docs.filter(d=>d.type==='devis'&&!d.converted&&!d.merged).length}</div></div></div>
 ${alertsCard()}
 <div class="card"><h2>الأكثر مبيعاً</h2>${top.length?top.map(([n,q])=>`<div>${esc(n)}: ${q}</div>`).join(''):'<small>لا توجد فواتير بعد.</small>'}</div>
 ${S.products.length+S.clients.length+S.docs.length?'':'<div class="card">ابدأ بإضافة منتجات وزبائن، ثم أنشئ أول عرض ثمن.</div>'}`}
@@ -238,12 +238,12 @@ return `<div class="card"><h2>${e&&e.id?'تعديل زبون':'إضافة زبو
 <button class="btn" onclick="saveC('${e?.id||''}')">حفظ</button></div></div>
 ${selHint()}<div class="card tw"><table><tr><th>الاسم</th><th>الهاتف</th><th>العنوان</th><th>ICE</th><th></th></tr>
 ${S.clients.map(c=>`<tr class="srow${selP.has(c.id)?' sel':''}" data-id="${c.id}"><td>${esc(c.name)}</td><td dir="ltr">${esc(c.phone)}</td><td>${esc(c.addr)}</td><td>${esc(c.ice)}</td>
-<td><button class="btn g s" onclick="edit={k:'c',v:S.clients.find(x=>x.id=='${c.id}')};render()">تعديل</button> <button class="btn g s" onclick="del('clients','${c.id}')">حذف</button></td></tr>`).join('')||'<tr><td colspan=5>لا يوجد زبائن.</td></tr>'}</table></div>${selBar()}`}
+<td><button class="btn s" onclick="stmtOpen('${c.id}')">📄 كشف</button> <button class="btn g s" onclick="edit={k:'c',v:S.clients.find(x=>x.id=='${c.id}')};render()">تعديل</button> <button class="btn g s" onclick="del('clients','${c.id}')">حذف</button></td></tr>`).join('')||'<tr><td colspan=5>لا يوجد زبائن.</td></tr>'}</table></div>${selBar()}`}
 function saveC(id){const n=$('#cn').value.trim();if(!n)return alert('أدخل الاسم');
 const o={name:n,phone:$('#ct').value,addr:$('#ca').value,ice:$('#ci').value};
 if(id)Object.assign(S.clients.find(p=>p.id===id),o);else S.clients.push({id:uid(),...o});save();edit=null;render()}
 function docs(){
-const L=S.docs.slice().sort((a,b)=>b.date.localeCompare(a.date)||String(b.no).localeCompare(String(a.no),undefined,{numeric:true}));
+const L=S.docs.filter(d=>!d.merged).sort((a,b)=>b.date.localeCompare(a.date)||String(b.no).localeCompare(String(a.no),undefined,{numeric:true}));
 return `<div class="row"><button class="btn" onclick="newDoc('devis')">+ عرض ثمن جديد</button><button class="btn k" onclick="newDoc('facture')">+ فاتورة جديدة</button> <button class="btn k" onclick="newDoc('bon')">+ بون جديد</button></div>
 ${selHint()}<div class="card tw dl"><table class="dtb"><tr><th>النوع</th><th>الرقم</th><th>التاريخ</th><th>الزبون</th><th>TTC</th><th>الحالة</th><th></th></tr>
 ${L.map(d=>{const c=S.clients.find(x=>x.id===d.client);return `<tr class="srow${selP.has(d.id)?' sel':''}" data-id="${d.id}"><td>${d.type==='devis'?'عرض ثمن':d.type==='bon'?'بون':'فاتورة'}</td><td style="white-space:nowrap"><bdi dir="ltr">${d.no}</bdi></td><td>${dfmt(d.date)}</td><td>${esc(c?.name||'-')}</td><td>${fmt(totals(d).ttc)}</td>
@@ -282,6 +282,41 @@ function payBox(d){const r=restAmt(d),pd=paidAmt(d);return `<div class="card nop
 ${(d.pays||[]).map((p,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #eee"><span><bdi dir="ltr">${dfmt(p.date)}</bdi> — <b>${fmt(p.amt)}</b></span><button class="btn g s" onclick="delPay('${d.id}',${i})">حذف</button></div>`).join('')}
 ${r>0?`<div class="row" style="margin-top:8px"><div><label>مبلغ الدفعة</label><input id="pa_amt" type="number" inputmode="decimal" placeholder="0"></div><div><label>التاريخ</label><input id="pa_dt" type="date" value="${today()}"></div><button class="btn" onclick="addPay('${d.id}')">+ تسجيل دفعة</button></div><div id="pa_msg" style="color:#c8102e;font-weight:700;min-height:18px"></div>`:'<div style="color:#0a7a2f;font-weight:700;margin-top:6px">✔ مدفوعة بالكامل</div>'}</div>`}
 function payPrint(d){if(!isSale(d)||!(d.pays&&d.pays.length)||(d.paid&&d.pays.length===1&&d.pays[0].date===d.date&&0))return '';const r=restAmt(d);return `<div class="tot" style="margin-top:8px">${d.pays.map(p=>`<div><span>دفعة <bdi dir="ltr">${dfmt(p.date)}</bdi></span><span>${fmt(p.amt)}</span></div>`).join('')}<div><span>المدفوع</span><span>${fmt(paidAmt(d))}</span></div><div class="t"><span>الباقي</span><span>${fmt(r)} د.م</span></div></div>`}
+var combo=null,stmt=null;
+function selDocs(){return S.docs.filter(d=>selP.has(d.id)&&!d.merged)}
+function sheetOnly(d){const h=sheet(d),i=h.indexOf('<div class="sheet">');return i>=0?h.slice(i):h}
+function printSelDocs(){const L=selDocs().sort((a,b)=>a.date.localeCompare(b.date)||String(a.no).localeCompare(String(b.no),undefined,{numeric:true}));if(!L.length)return;combo=L.map(d=>d.id);view=null;draft=null;render();scrollTo(0,0)}
+function comboView(){const L=(combo||[]).map(id=>S.docs.find(d=>d.id===id)).filter(Boolean);if(!L.length){combo=null;return docs()}
+return `<div class="row noprint"><button class="btn" onclick="doPrint()">طباعة / حفظ PDF</button><button class="btn g" onclick="combo=null;render()">رجوع</button></div><div class="card noprint"><small>طباعة مجمعة: ${L.length} وثيقة في ورقة واحدة (كل وثيقة في صفحة).</small></div>`+L.map((d,i)=>`<div style="${i<L.length-1?'page-break-after:always':''}">${sheetOnly(d)}</div>`).join('')}
+function mergeSelDocs(){const T=x=>window.tr?tr(x):x;const L=selDocs();if(L.length<2)return alert(T('اختر وثيقتين أو أكثر من نفس الزبون.'));
+const cid=L[0].client||'';if(L.some(d=>(d.client||'')!==cid))return alert(T('كل الوثائق المحددة يجب أن تكون لنفس الزبون.'));
+const c=S.clients.find(x=>x.id===cid);const tot=L.reduce((a,d)=>a+totals(d).ttc,0);
+if(!confirm(T('دمج')+' '+L.length+' '+T('وثائق في بون واحد؟')+'\n'+(c?c.name:T('بدون زبون'))+' — '+fmt(tot)+' '+T('د.م')+'\n'+T('الدفعات ستنتقل، والأصليات ستُخفى (لا تُحذف).')))return;
+L.sort((a,b)=>a.date.localeCompare(b.date)||String(a.no).localeCompare(String(b.no),undefined,{numeric:true}));
+const nd={id:uid(),type:'bon',date:today(),client:cid,tva:0,lines:[],pays:[],paid:false,stk:0,note:T('بون مجمع من:')+' '+L.map(d=>(d.type==='devis'?'D':d.type==='bon'?'B':'F')+'-'+d.no).join('، '),mergedFrom:L.map(d=>d.id)};
+L.forEach(d=>{const f=d.type==='bon'?1:1+((+d.tva)||0)/100;(d.lines||[]).forEach(l=>{const nl={name:l.name,qty:l.qty,price:Math.round(l.price*f*100)/100};if(l.pid)nl.pid=l.pid;nd.lines.push(nl)});(d.pays||[]).forEach(p=>nd.pays.push({date:p.date,amt:p.amt}))});
+nd.pays.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+nd.no=(S.seq.bon=(S.seq.bon||0)+1);
+if(restAmt(nd)<=0)nd.paid=true;
+L.forEach(d=>{d.merged=true;d.mergedInto=nd.id});
+S.docs.push(nd);selP.clear();save();combo=null;view=nd.id;render();scrollTo(0,0)}
+function stmtOpen(cid){stmt=cid;tab='clients';view=null;draft=null;combo=null;render();scrollTo(0,0)}
+function stmtView(){const c=S.clients.find(x=>x.id===stmt);if(!c){stmt=null;return clients()}
+const L=S.docs.filter(d=>(d.client||'')===stmt&&!d.merged).sort((a,b)=>a.date.localeCompare(b.date)||String(a.no).localeCompare(String(b.no),undefined,{numeric:true}));
+let bal=0;const rows=L.map(d=>{const tt=totals(d).ttc,s=isSale(d),pd=s?paidAmt(d):0,r=s?restAmt(d):0;bal+=r;return `<tr><td><bdi dir="ltr">${dfmt(d.date)}</bdi></td><td>${d.type==='devis'?'عرض ثمن':d.type==='bon'?'بون':'فاتورة'} ${d.no}</td><td>${fmt(tt)}</td><td>${s?fmt(pd):'-'}</td><td>${s?fmt(r):'-'}</td><td><b>${s?fmt(bal):'-'}</b></td></tr>`}).join('');
+const SL=L.filter(isSale),tot=SL.reduce((a,d)=>a+totals(d).ttc,0),pd2=SL.reduce((a,d)=>a+paidAmt(d),0),r2=SL.reduce((a,d)=>a+restAmt(d),0);
+return `<div class="row noprint"><button class="btn" onclick="doPrint()">طباعة / حفظ PDF</button><button class="btn g" onclick="stmt=null;render()">رجوع</button></div>
+<div class="sheet"><div class="top"><div><div class="nm">${esc(SHOP.name)}</div>${SHOP.sub?`<small>${esc(SHOP.sub)}</small>`:''}${SHOP.phone?`<div style="font-weight:700;margin-top:2px">الهاتف: <bdi dir="ltr">${esc(SHOP.phone)}</bdi></div>`:''}</div><div style="text-align:left"><h1>كشف حساب زبون</h1><div dir="ltr" style="font-weight:700">RELEVÉ CLIENT</div><div style="white-space:nowrap">التاريخ: <bdi dir="ltr">${dfmt(today())}</bdi></div></div></div>
+<div class="cbox"><b>الزبون:</b> ${esc(c.name||'-')}<br>${esc(c.addr||'')} ${c.ice?' — ICE: '+esc(c.ice):''} ${c.phone?'<br>'+esc(c.phone):''}</div>
+<table><tr><th>التاريخ</th><th>الوثيقة</th><th>المجموع</th><th>المدفوع</th><th>الباقي</th><th>الرصيد</th></tr>${rows||'<tr><td colspan=6>لا توجد وثائق.</td></tr>'}</table>
+<div class="tot"><div><span>المجموع</span><span>${fmt(tot)}</span></div><div><span>المدفوع</span><span>${fmt(pd2)}</span></div><div class="t"><span>الباقي</span><span>${fmt(r2)} د.م</span></div></div></div>`}
+function addCustPay(k){const cid=k==='_'?'':k,T=x=>window.tr?tr(x):x,ae=document.getElementById('cp_amt_'+k),de=document.getElementById('cp_dt_'+k),m=document.getElementById('cp_msg_'+k);if(!ae)return;const a=parseFloat(String(ae.value).replace(',','.')),dt=(de&&de.value)||today();
+if(!(a>0)){if(m)m.textContent=T('⚠ اكتب مبلغ الدفعة.');return}
+const L=S.docs.filter(d=>isSale(d)&&!d.paid&&!d.merged&&(d.client||'')===cid).sort((x,y)=>x.date.localeCompare(y.date)||String(x.no).localeCompare(String(y.no),undefined,{numeric:true}));
+const tot=L.reduce((s,d)=>s+restAmt(d),0);
+if(a>tot+0.005){if(m)m.textContent=T('⚠ المبلغ أكبر من الباقي. الباقي:')+' '+fmt(tot);return}
+let left=a;L.forEach(d=>{if(left<=0)return;const r=restAmt(d),take=Math.min(r,left);if(take>0){d.pays=d.pays||[];d.pays.push({date:dt,amt:Math.round(take*100)/100});if(restAmt(d)<=0)d.paid=true;left=Math.round((left-take)*100)/100}});
+save();render()}
 function sheet(d){const c=S.clients.find(x=>x.id===d.client)||{};const T=totals(d);const nm=d.type==='devis'?'عرض ثمن':d.type==='bon'?'بون التوصيل':'فاتورة التوصيل';const fr=d.type==='devis'?'DEVIS':d.type==='bon'?'BON':'FACTURE';
 return `<div class="row noprint"></div><div class="card noprint"><h2>🖨️ الطابعة</h2><div class="row"><select id="paper" onchange="setPaper(this.value)"><option value="a4" ${paper()==='a4'?'selected':''}>HP LaserJet Pro 4002dn، ورق A4</option><option value="80" ${paper()==='80'?'selected':''}>Epson، وصل 80 مم</option><option value="58" ${paper()==='58'?'selected':''}>Epson، وصل 58 مم</option></select></div><small style="color:#666">الاختيار يُحفظ تلقائياً. اختر نفس الطابعة في نافذة الطباعة.</small></div>${isSale(d)?payBox(d):''}<div class="row noprint"><button class="btn" onclick="doPrint()">طباعة / حفظ PDF</button><button class="btn shpdf" style="background:#0a7a2f" onclick="sharePdf('${d.id}')">📤 مشاركة PDF</button><button class="btn k" onclick="tkOpen()">🧾 تذكرة Epson</button><button class="btn k" onclick="editDoc('${d.id}')">✏️ تعديل</button><button class="btn g" onclick="go('docs')">رجوع</button></div><div id="pdfmsg" class="noprint shpdf" style="font-weight:700;min-height:20px;margin:0 0 8px"></div>
 <div class="sheet"><div class="top"><div><div class="nm">${esc(SHOP.name)}</div>${SHOP.sub?`<small>${esc(SHOP.sub)}</small>`:''}${SHOP.phone?`<div style="font-weight:700;margin-top:2px">الهاتف: <bdi dir="ltr">${esc(SHOP.phone)}</bdi></div>`:''}</div><div style="text-align:left"><h1>${nm}</h1><div dir="ltr" style="font-weight:700">${fr} N° ${d.no}</div><div style="white-space:nowrap">التاريخ: <bdi dir="ltr">${dfmt(d.date)}</bdi></div></div></div>
@@ -291,11 +326,11 @@ return `<div class="row noprint"></div><div class="card noprint"><h2>🖨️ ا�
 ${payPrint(d)}<p>${d.type==='bon'?'أوقفت هذا البون':'أوقفت هذه '+(d.type==='devis'?'العرض':'الفاتورة')} عند مبلغ: <b>${words(T.ttc)} درهماً</b></p>${d.note?`<p>${esc(d.note)}</p>`:''}
 
 <div class="sig"><span>الختم والتوقيع</span><span>${d.type==='devis'?'صالح 30 يوماً':''}</span></div></div>`}
-function credit(){const U=S.docs.filter(d=>isSale(d)&&!d.paid);const by={};U.forEach(d=>{const c=S.clients.find(x=>x.id===d.client);const k=c?c.id:'_';const nm=c?c.name:'بدون زبون';if(!by[k])by[k]={nm,docs:[],tot:0};by[k].docs.push(d);by[k].tot+=restAmt(d)});
+function credit(){const U=S.docs.filter(d=>isSale(d)&&!d.paid&&!d.merged);const by={};U.forEach(d=>{const c=S.clients.find(x=>x.id===d.client);const k=c?c.id:'_';const nm=c?c.name:'بدون زبون';if(!by[k])by[k]={k,nm,docs:[],tot:0};by[k].docs.push(d);by[k].tot+=restAmt(d)});
 const G=Object.values(by).sort((a,b)=>b.tot-a.tot);const grand=U.reduce((a,d)=>a+restAmt(d),0);
 let h=`<div class="kpi" style="margin-bottom:12px"><small>المجموع الكلي للكريدي</small><div>${fmt(grand)} د.م</div></div>`;
 if(!G.length)h+='<div class="card"><small>لا شيء. كل الفواتير والبونات مدفوعة.</small></div>';
-h+=G.map(g=>`<div class="card"><h2>${esc(g.nm)} — ${fmt(g.tot)} د.م</h2><div class="tw"><table><tr><th>الرقم</th><th>التاريخ</th><th>الباقي</th><th></th></tr>${g.docs.sort((a,b)=>a.date<b.date?-1:1).map(d=>`<tr><td>${d.type==='bon'?'بون':'فاتورة'} ${d.no}</td><td>${dfmt(d.date)}</td><td><b>${fmt(restAmt(d))}</b>${paidAmt(d)>0?'<br><small>المجموع '+fmt(totals(d).ttc)+' · المدفوع '+fmt(paidAmt(d))+'</small>':''}</td><td><div style="display:flex;flex-direction:column;gap:4px;min-width:96px"><button class="btn s" onclick="tab='docs';view='${d.id}';render()">👁 فتح الوثيقة</button><button class="btn g s" onclick="pay('${d.id}')">✔ تم الدفع</button></div></td></tr>`).join('')}</table></div></div>`).join('');
+h+=G.map(g=>`<div class="card"><h2>${esc(g.nm)} — ${fmt(g.tot)} د.م</h2><div class="tw"><table><tr><th>الرقم</th><th>التاريخ</th><th>الباقي</th><th></th></tr>${g.docs.sort((a,b)=>a.date<b.date?-1:1).map(d=>`<tr><td>${d.type==='bon'?'بون':'فاتورة'} ${d.no}</td><td>${dfmt(d.date)}</td><td><b>${fmt(restAmt(d))}</b>${paidAmt(d)>0?'<br><small>المجموع '+fmt(totals(d).ttc)+' · المدفوع '+fmt(paidAmt(d))+'</small>':''}</td><td><div style="display:flex;flex-direction:column;gap:4px;min-width:96px"><button class="btn s" onclick="tab='docs';view='${d.id}';render()">👁 فتح الوثيقة</button><button class="btn g s" onclick="pay('${d.id}')">✔ تم الدفع</button></div></td></tr>`).join('')}</table><div class="row noprint" style="margin-top:8px"><div><label>دفعة على الحساب</label><input id="cp_amt_${g.k}" type="number" inputmode="decimal" placeholder="المبلغ"></div><div><label>التاريخ</label><input id="cp_dt_${g.k}" type="date" value="${today()}"></div><button class="btn" onclick="addCustPay('${g.k}')">💰 تسجيل الدفعة</button>${g.k==='_'?'':`<button class="btn g" onclick="stmtOpen('${g.k}')">📄 كشف حساب</button>`}</div><small id="cp_msg_${g.k}" style="color:#c8102e"></small></div></div>`).join('');
 return h}
 function backup(){return `<div class="card"><h2>المحل</h2><div class="row"><div><label>اسم المحل / التطبيق</label><input id="shn" value="${esc(SHOP.name)}"></div><div><label>وصف (سطر صغير تحت الاسم في الوثائق)</label><input id="shs" value="${esc(SHOP.sub)}"></div><div><label>هاتف المحل (يظهر في الوثائق)</label><input id="shp" value="${esc(SHOP.phone)}"></div></div><button class="btn" onclick="saveShop()">حفظ</button></div><div class="card"><h2>نسخة احتياطية</h2><p>البيانات محفوظة في هذا الجهاز فقط. احتفظ بنسخة احتياطية بانتظام.</p>
 <div class="row"><button class="btn" onclick="exp()">تصدير النسخة</button> <button class="btn k shfile" onclick="expShare()">📤 مشاركة الملف (واتساب)</button></div>
@@ -593,6 +628,23 @@ const D={
 '⚠ اكتب مبلغ الدفعة.':['⚠ Saisissez le montant du paiement.','⚠ Enter the payment amount.'],'⚠ المبلغ أكبر من الباقي. الباقي:':['⚠ Le montant dépasse le reste. Reste :','⚠ Amount is more than the remaining. Remaining:'],
 'حذف هذه الدفعة؟':['Supprimer ce paiement ?','Delete this payment?'],'إلغاء كل الدفعات المسجلة لهذه الوثيقة؟':['Annuler tous les paiements de ce document ?','Cancel all payments of this document?']
 };
+Object.assign(D,{
+'🖨️ طباعة المحدد':['🖨️ Imprimer la sélection','🖨️ Print selected'],
+'🔀 دمج في بون واحد':['🔀 Fusionner en un bon','🔀 Merge into one note'],
+'اختر وثيقتين أو أكثر من نفس الزبون.':['Sélectionnez au moins deux documents du même client.','Select two or more documents of the same customer.'],
+'كل الوثائق المحددة يجب أن تكون لنفس الزبون.':['Tous les documents sélectionnés doivent être du même client.','All selected documents must belong to the same customer.'],
+'وثائق في بون واحد؟':['documents en un seul bon ?','documents into one note?'],
+'الدفعات ستنتقل، والأصليات ستُخفى (لا تُحذف).':['Les paiements sont transférés et les originaux masqués (pas supprimés).','Payments carry over; originals are hidden, not deleted.'],
+'بون مجمع من:':['Bon fusionné de :','Merged note from:'],
+'طباعة مجمعة:':['Impression groupée :','Combined print:'],
+'(كل وثيقة في صفحة).':['(chaque document sur une page).','(each document on its own page).'],
+'وثيقة في ورقة واحدة':['documents sur une feuille','documents on one sheet'],
+'دفعة على الحساب':['Paiement sur le compte','Payment on account'],
+'💰 تسجيل الدفعة':['💰 Enregistrer le paiement','💰 Record payment'],
+'📄 كشف حساب':['📄 Relevé','📄 Statement'],
+'كشف حساب زبون':['Relevé client','Customer statement'],
+'الوثيقة':['Document','Document'],
+'الرصيد':['Solde','Balance']});
 const keys=Object.keys(D).sort((a,b)=>b.length-a.length);
 const L=()=>localStorage.getItem('sx_lang')||'ar';
 const idx=l=>l==='fr'?0:1;
@@ -673,8 +725,8 @@ window.addEventListener('DOMContentLoaded',()=>render());
 <script>
 function sdays(a,b){return Math.round((new Date(b)-new Date(a))/864e5)}
 function salesBy(days){var cut=new Date(Date.now()-days*864e5).toISOString().slice(0,10),m={};
-S.docs.forEach(function(d){if(!isSale(d)||d.date<cut)return;d.lines.forEach(function(l){var p=(l.pid&&S.products.find(function(x){return x.id===l.pid}))||S.products.find(function(x){return x.name===l.name});var k=p?p.id:'n:'+l.name;var r=m[k]||(m[k]={key:k,name:p?p.name:l.name,pid:p?p.id:null,qty:0,rev:0});r.qty+=l.qty;r.rev+=l.qty*l.price})});return m}
-function effDays(){var f=S.docs.filter(isSale).map(function(d){return d.date}).sort()[0];if(!f)return 28;return Math.min(28,Math.max(7,sdays(f,today())+1))}
+S.docs.forEach(function(d){if(!isSale(d)||d.merged||d.date<cut)return;d.lines.forEach(function(l){var p=(l.pid&&S.products.find(function(x){return x.id===l.pid}))||S.products.find(function(x){return x.name===l.name});var k=p?p.id:'n:'+l.name;var r=m[k]||(m[k]={key:k,name:p?p.name:l.name,pid:p?p.id:null,qty:0,rev:0});r.qty+=l.qty;r.rev+=l.qty*l.price})});return m}
+function effDays(){var f=S.docs.filter(function(d){return isSale(d)&&!d.merged}).map(function(d){return d.date}).sort()[0];if(!f)return 28;return Math.min(28,Math.max(7,sdays(f,today())+1))}
 function vel(p){var m=salesBy(28)[p.id];return m?m.qty/effDays():0}
 function cover(){return S.cover||14}
 function effMin(p){if(p.lock)return p.min;var v=vel(p);return v>0?Math.max(1,Math.ceil(v*cover())):p.min}
@@ -689,7 +741,7 @@ var stPer=7;
 function stats(){var m=salesBy(stPer),L=Object.values(m).sort(function(a,b){return b.qty-a.qty});
 var sold={};L.forEach(function(r){if(r.pid)sold[r.pid]=1});
 var none=S.products.filter(function(p){return !sold[p.id]&&p.stock>0});
-var invs=S.docs.filter(function(d){return isSale(d)&&d.date>=new Date(Date.now()-stPer*864e5).toISOString().slice(0,10)});
+var invs=S.docs.filter(function(d){return isSale(d)&&!d.merged&&d.date>=new Date(Date.now()-stPer*864e5).toISOString().slice(0,10)});
 var rev=L.reduce(function(a,r){return a+r.rev},0);
 var top=L.slice(0,3),weak=L.slice(3).reverse().slice(0,5);
 function rows(a){return a.map(function(r){return '<tr><td>'+esc(r.name)+'</td><td>'+fmt(r.qty)+'</td><td>'+fmt(r.rev)+'</td></tr>'}).join('')||'<tr><td colspan=3>لا شيء</td></tr>'}
