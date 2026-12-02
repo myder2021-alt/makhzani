@@ -419,10 +419,11 @@ function backup(){return `<div class="card"><h2>المحل</h2><div class="row">
 <div class="row" style="margin-top:8px"><button class="btn k" onclick="imp()">استيراد</button></div>
 <div id="bkmsg" style="margin-top:10px;font-weight:700;min-height:20px"></div></div>`}
 function bkPayload(){return JSON.stringify({app:'makhzani',v:2,shop:SHOP,data:S})}
+function bkName(){var n=(SHOP.name||'').trim().toLowerCase().replace(/[\s_]+/g,'-').replace(/[^\p{L}\p{N}-]+/gu,'').replace(/-+/g,'-').replace(/^-|-$/g,'');if(!n)n='makhzani';return n+'-backup-'+today()+'.json'}
 function markBk(){try{localStorage.setItem('sx_bk',today())}catch(e){}}
-function bkTick(){try{var cfg=localStorage.getItem('sx_bkt')||'20:00';if(localStorage.getItem('sx_bk')===today())return;var n=new Date(),hm=('0'+n.getHours()).slice(-2)+':'+('0'+n.getMinutes()).slice(-2);if(hm<cfg)return;const b=new Blob([bkPayload()],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='secueasy-backup-'+today()+'.json';a.click();markBk()}catch(e){}}
-async function expShare(){try{var f=new File([bkPayload()],'secueasy-backup-'+today()+'.json',{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:f.name});markBk();return}}catch(e){if(e&&e.name==='AbortError')return}exp()}
-function exp(){const b=new Blob([bkPayload()],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='secueasy-backup-'+today()+'.json';a.click();markBk()}
+function bkTick(){try{var cfg=localStorage.getItem('sx_bkt')||'20:00';if(localStorage.getItem('sx_bk')===today())return;var n=new Date(),hm=('0'+n.getHours()).slice(-2)+':'+('0'+n.getMinutes()).slice(-2);if(hm<cfg)return;const b=new Blob([bkPayload()],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=bkName();a.click();markBk()}catch(e){}}
+async function expShare(){try{var f=new File([bkPayload()],bkName(),{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:f.name});markBk();return}}catch(e){if(e&&e.name==='AbortError')return}exp()}
+function exp(){const b=new Blob([bkPayload()],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=bkName();a.click();markBk()}
 function impMsg(t,ok){const m=document.getElementById('bkmsg');if(m){m.textContent=window.tr?tr(t):t;m.style.color=ok?'#0a7a2f':'#c8102e'}}
 function impData(x,w){var sh=x&&x.shop;if(x&&x.data&&(x.data.products||x.data.docs))x=x.data;if(!x||!x.products||!x.docs)return impMsg(w==='f'?'⚠ هذا الملف ليس نسخة صحيحة من التطبيق.':'⚠ النص غير صحيح. الصق النص كاملاً كما هو في الملف.');
 var nc=x.clients||[],np=x.products||[],nd=x.docs||[],nr=x.receipts||[];
@@ -858,6 +859,6 @@ document.addEventListener('pointermove',function(e){if(Math.abs(e.clientX-sx)>10
 document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('tr.srow'))e.preventDefault()});
 document.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('tr.srow');if(!r||e.target.closest('button'))return;if(fired){fired=false;e.preventDefault();return}if(selP.size)toggleP(r.dataset.id)},true)})();document.getElementById("logo").onclick=function(){if((draft||edit)&&!confirm("عندك معلومات مكتوبة ماتسجلاتش. واش تبغي تبدا من الأول؟ غادي تضيع."))return;location.reload()};
 </script>
-<script>(function(){var B=25;try{fetch(location.pathname+(location.search?'&':'?')+'sxv='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/<!-- build (\d+) -->/);var last=+sessionStorage.getItem('sx_rl')||0;if(m&&+m[1]>B&&Date.now()-last>60000){sessionStorage.setItem('sx_rl',String(Date.now()));location.reload()}}).catch(function(){})}catch(e){}})();</script>
+<script>(function(){var B=27;try{fetch(location.pathname+(location.search?'&':'?')+'sxv='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/<!-- build (\d+) -->/);var last=+sessionStorage.getItem('sx_rl')||0;if(m&&+m[1]>B&&Date.now()-last>60000){sessionStorage.setItem('sx_rl',String(Date.now()));location.reload()}}).catch(function(){})}catch(e){}})();</script>
 </body></html>
-<!-- build 25 -->
+<!-- build 27 -->
