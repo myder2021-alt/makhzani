@@ -279,16 +279,18 @@ function go(t){selP.clear();tab=t;view=null;draft=null;edit=null;combo=null;stmt
 function home(){
 const inv=S.docs.filter(d=>d.type==='facture'&&!d.merged);const paid=inv.filter(d=>d.paid);
 const sum=a=>a.reduce((x,d)=>x+totals(d).ttc,0);const sumP=a=>a.reduce((x,d)=>x+paidAmt(d),0);
-const mo=today().slice(0,7);const mi=inv.filter(d=>d.date.startsWith(mo));
+const mo=today().slice(0,7),td=today();const _d=new Date();_d.setDate(_d.getDate()-((_d.getDay()+6)%7));const wk=_d.getFullYear()+'-'+String(_d.getMonth()+1).padStart(2,'0')+'-'+String(_d.getDate()).padStart(2,'0');
+const sl=S.docs.filter(d=>isSale(d)&&!d.merged);const mi=sl.filter(d=>d.date.startsWith(mo)),sj=sl.filter(d=>d.date===td),sw=sl.filter(d=>d.date>=wk);
 const low=stockAlerts();
 const val=S.products.reduce((x,p)=>x+p.stock*p.cost,0);
 const cnt={};inv.forEach(d=>d.lines.forEach(l=>cnt[l.name]=(cnt[l.name]||0)+l.qty));
 const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,5);
-return `<div class="grid"><div class="kpi"><small>مبيعات هذا الشهر (TTC)</small><div>${fmt(sum(mi))} د.م</div></div>
+return `<div class="grid"><div class="kpi"><small>مبيعات اليوم</small><div>${fmt(sum(sj))} د.م</div></div>
+<div class="kpi"><small>مبيعات هذا الأسبوع</small><div>${fmt(sum(sw))} د.م</div></div>
+<div class="kpi"><small>مبيعات هذا الشهر</small><div>${fmt(sum(mi))} د.م</div></div>
 <div class="kpi"><small>إجمالي الفواتير</small><div>${fmt(sum(inv))} د.م</div></div>
 <div class="kpi"><small>مدفوع</small><div>${fmt(sumP(inv))} د.م</div></div>
 <div class="kpi"><small>غير مدفوع</small><div>${fmt(sum(inv)-sumP(inv))} د.م</div></div>
-<div class="kpi"><small>قيمة المخزون (سعر الشراء)</small><div>${fmt(val)} د.م</div></div>
 <div class="kpi"><small>عروض ثمن مفتوحة</small><div>${S.docs.filter(d=>d.type==='devis'&&!d.converted&&!d.merged).length}</div></div></div>
 ${alertsCard()}
 <div class="card"><h2>الأكثر مبيعاً</h2>${top.length?top.map(([n,q])=>`<div>${esc(n)}: ${q}</div>`).join(''):'<small>لا توجد فواتير بعد.</small>'}</div>
@@ -595,7 +597,7 @@ const D={
 'الزبائن':['Clients','Customers'],
 'عروض الثمن والفواتير':['Devis et factures','Quotes & invoices'],
 'نسخة احتياطية':['Sauvegarde','Backup'],
-'مبيعات هذا الشهر':['Ventes du mois','Sales this month'],
+'مبيعات اليوم':['Ventes du jour','Sales today'],'مبيعات هذا الأسبوع':['Ventes de la semaine','Sales this week'],'مبيعات هذا الشهر':['Ventes du mois','Sales this month'],
 'د.م':['DH','MAD'],
 'إجمالي الفواتير':['Total des factures','Total invoices'],
 'غير مدفوع':['Impayé','Unpaid'],
@@ -852,6 +854,6 @@ document.addEventListener('pointermove',function(e){if(Math.abs(e.clientX-sx)>10
 document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('tr.srow'))e.preventDefault()});
 document.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('tr.srow');if(!r||e.target.closest('button'))return;if(fired){fired=false;e.preventDefault();return}if(selP.size)toggleP(r.dataset.id)},true)})();document.getElementById("logo").onclick=function(){if((draft||edit)&&!confirm("عندك معلومات مكتوبة ماتسجلاتش. واش تبغي تبدا من الأول؟ غادي تضيع."))return;location.reload()};
 </script>
-<script>(function(){var B=21;try{fetch(location.pathname+(location.search?'&':'?')+'sxv='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/<!-- build (\d+) -->/);var last=+sessionStorage.getItem('sx_rl')||0;if(m&&+m[1]>B&&Date.now()-last>60000){sessionStorage.setItem('sx_rl',String(Date.now()));location.reload()}}).catch(function(){})}catch(e){}})();</script>
+<script>(function(){var B=22;try{fetch(location.pathname+(location.search?'&':'?')+'sxv='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/<!-- build (\d+) -->/);var last=+sessionStorage.getItem('sx_rl')||0;if(m&&+m[1]>B&&Date.now()-last>60000){sessionStorage.setItem('sx_rl',String(Date.now()));location.reload()}}).catch(function(){})}catch(e){}})();</script>
 </body></html>
-<!-- build 21 -->
+<!-- build 22 -->
