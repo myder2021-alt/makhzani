@@ -384,10 +384,10 @@ function stmtView(){const sd=stmtData(stmt);if(!sd){stmt=null;return clients()}c
 const rows=L.map(d=>`<tr><td><bdi dir="ltr">${dfmt(d.date)}</bdi></td><td>${d.type==='devis'?'عرض ثمن':d.type==='bon'?'بون':'فاتورة'} ${d.no}</td><td><b>${fmt(totals(d).ttc)}</b></td></tr>`).join('');
 const tot=sd.tot,pd2=sd.pd2,r2=sd.r2;
 return `<div class="row noprint"><button class="btn" onclick="doPrint()">طباعة / حفظ PDF</button><button class="btn k" onclick="tkStmt()">🧾 تذكرة Epson</button><button class="btn g" onclick="stmt=null;render()">رجوع</button></div>
-<div class="sheet"><div class="top"><div><div class="nm">${esc(SHOP.name)}</div>${SHOP.sub?`<small>${esc(SHOP.sub)}</small>`:''}${SHOP.phone?`<div style="font-weight:700;margin-top:2px">الهاتف: <bdi dir="ltr">${esc(SHOP.phone)}</bdi></div>`:''}</div><div style="text-align:left"><h1>كشف حساب زبون</h1><div dir="ltr" style="font-weight:700">RELEVÉ CLIENT</div><div style="white-space:nowrap">التاريخ: <bdi dir="ltr">${dfmt(today())}</bdi></div></div></div>
+<div class="sheet"><div class="top"><div><div class="nm">${esc(SHOP.name)}</div>${SHOP.sub?`<small>${esc(SHOP.sub)}</small>`:''}${SHOP.phone?`<div style="font-weight:700;margin-top:2px">الهاتف: <bdi dir="ltr">${esc(SHOP.phone)}</bdi></div>`:''}</div><div style="text-align:left"><h1>كشف حساب زبون</h1><div style="white-space:nowrap">التاريخ: <bdi dir="ltr">${dfmt(today())}</bdi></div></div></div>
 <div class="cbox"><b>الزبون:</b> ${esc(c.name||'-')}<br>${esc(c.addr||'')} ${c.ice?' — ICE: '+esc(c.ice):''} ${c.phone?'<br>'+esc(c.phone):''}</div>
 <table><tr><th>التاريخ</th><th>الوثيقة</th><th>المبلغ</th></tr>${rows||'<tr><td colspan=3>لا توجد وثائق.</td></tr>'}</table>
-<div class="tot"><div><span>المجموع</span><span>${fmt(tot)}</span></div><div><span>المدفوع</span><span>${fmt(pd2)}</span></div><div class="t"><span>الباقي</span><span>${fmt(r2)} د.م</span></div></div></div>`}
+<div class="tot"><div class="t" style="margin-bottom:6px"><span>المجموع</span><span>${fmt(tot)} د.م</span></div><div><span>المدفوع</span><span>${fmt(pd2)}</span></div><div class="t"><span>الباقي</span><span>${fmt(r2)} د.م</span></div></div></div>`}
 function addCustPay(k){const cid=k==='_'?'':k,T=x=>window.tr?tr(x):x,ae=document.getElementById('cp_amt_'+k),de=document.getElementById('cp_dt_'+k),m=document.getElementById('cp_msg_'+k);if(!ae)return;const a=parseFloat(String(ae.value).replace(',','.')),dt=(de&&de.value)||today();
 if(!(a>0)){if(m)m.textContent=T('⚠ اكتب مبلغ الدفعة.');return}
 const L=S.docs.filter(d=>isSale(d)&&!d.paid&&!d.merged&&(d.client||'')===cid).sort((x,y)=>x.date.localeCompare(y.date)||String(x.no).localeCompare(String(y.no),undefined,{numeric:true}));
@@ -855,6 +855,6 @@ document.addEventListener('pointermove',function(e){if(Math.abs(e.clientX-sx)>10
 document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('tr.srow'))e.preventDefault()});
 document.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('tr.srow');if(!r||e.target.closest('button'))return;if(fired){fired=false;e.preventDefault();return}if(selP.size)toggleP(r.dataset.id)},true)})();document.getElementById("logo").onclick=function(){if((draft||edit)&&!confirm("عندك معلومات مكتوبة ماتسجلاتش. واش تبغي تبدا من الأول؟ غادي تضيع."))return;location.reload()};
 </script>
-<script>(function(){var B=18;try{fetch(location.pathname+(location.search?'&':'?')+'sxv='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/<!-- build (\d+) -->/);var last=+sessionStorage.getItem('sx_rl')||0;if(m&&+m[1]>B&&Date.now()-last>60000){sessionStorage.setItem('sx_rl',String(Date.now()));location.reload()}}).catch(function(){})}catch(e){}})();</script>
+<script>(function(){var B=19;try{fetch(location.pathname+(location.search?'&':'?')+'sxv='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/<!-- build (\d+) -->/);var last=+sessionStorage.getItem('sx_rl')||0;if(m&&+m[1]>B&&Date.now()-last>60000){sessionStorage.setItem('sx_rl',String(Date.now()));location.reload()}}).catch(function(){})}catch(e){}})();</script>
 </body></html>
-<!-- build 18 -->
+<!-- build 19 -->
