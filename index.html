@@ -472,6 +472,8 @@ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.shar
 var a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=fn;document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},1000);pdfMsg('✔ تم تحميل PDF (المشاركة المباشرة غير مدعومة هنا)')}catch(e){pdfMsg('⚠ تعذر إنشاء PDF.',1)}}
 
 function doPrint(){applyPaper();window.print()}
+window.addEventListener('beforeprint',function(){window.__ot=document.title;document.title=(SHOP&&SHOP.name)?SHOP.name:' '});
+window.addEventListener('afterprint',function(){if(window.__ot){document.title=window.__ot;window.__ot=null}});
 applyPaper();
 </script><script>
 var BL_ENDPOINT='',BL_TOKEN='';
@@ -827,6 +829,6 @@ document.addEventListener('pointermove',function(e){if(Math.abs(e.clientX-sx)>10
 document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('tr.srow'))e.preventDefault()});
 document.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('tr.srow');if(!r||e.target.closest('button'))return;if(fired){fired=false;e.preventDefault();return}if(selP.size)toggleP(r.dataset.id)},true)})();document.getElementById("logo").onclick=function(){if((draft||edit)&&!confirm("عندك معلومات مكتوبة ماتسجلاتش. واش تبغي تبدا من الأول؟ غادي تضيع."))return;location.reload()};
 </script>
-<script>(function(){var B=9;try{fetch(location.pathname+(location.search?'&':'?')+'sxv='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/<!-- build (\d+) -->/);var last=+sessionStorage.getItem('sx_rl')||0;if(m&&+m[1]>B&&Date.now()-last>60000){sessionStorage.setItem('sx_rl',String(Date.now()));location.reload()}}).catch(function(){})}catch(e){}})();</script>
+<script>(function(){var B=11;try{fetch(location.pathname+(location.search?'&':'?')+'sxv='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/<!-- build (\d+) -->/);var last=+sessionStorage.getItem('sx_rl')||0;if(m&&+m[1]>B&&Date.now()-last>60000){sessionStorage.setItem('sx_rl',String(Date.now()));location.reload()}}).catch(function(){})}catch(e){}})();</script>
 </body></html>
-<!-- build 9 -->
+<!-- build 11 -->
