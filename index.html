@@ -315,8 +315,8 @@ return `<div class="card"><h2>${e&&e.id?'تعديل زبون':'إضافة زبو
 <div><label>الهاتف</label><input id="ct" value="${esc(e?.phone)}"></div><div><label>العنوان</label><input id="ca" value="${esc(e?.addr)}"></div><div><label>ICE</label><input id="ci" value="${esc(e?.ice)}"></div>
 <button class="btn" onclick="saveC('${e?.id||''}')">حفظ</button></div></div>
 ${selHint()}<div class="card tw"><table><tr><th>الاسم</th><th>الهاتف</th><th>العنوان</th><th>ICE</th><th></th></tr>
-${S.clients.map(c=>`<tr class="srow${selP.has(c.id)?' sel':''}" data-id="${c.id}"><td>${esc(c.name)}</td><td dir="ltr">${esc(c.phone)}</td><td>${esc(c.addr)}</td><td>${esc(c.ice)}</td>
-<td><button class="btn s" onclick="stmtOpen('${c.id}')">📄 كشف</button> <button class="btn g s" onclick="edit={k:'c',v:S.clients.find(x=>x.id=='${c.id}')};render()">تعديل</button> <button class="btn g s" onclick="del('clients','${c.id}')">حذف</button></td></tr>`).join('')||'<tr><td colspan=5>لا يوجد زبائن.</td></tr>'}</table></div>${selBar()}`}
+${(()=>{const due={};S.docs.forEach(d=>{if(d.merged||d.type==='devis')return;const r=restAmt(d);if(r>0.005)due[d.client]=(due[d.client]||0)+r});const CL=[...S.clients].sort((a,b)=>{const A=due[a.id]||0,B=due[b.id]||0;return B-A||String(a.name).localeCompare(String(b.name))});return CL.map(c=>`<tr class="srow${selP.has(c.id)?' sel':''}" data-id="${c.id}"><td>${esc(c.name)}${due[c.id]?` <span style="background:#c8102e;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:700;white-space:nowrap">${fmt(due[c.id])} DH</span>`:''}</td><td dir="ltr">${esc(c.phone)}</td><td>${esc(c.addr)}</td><td>${esc(c.ice)}</td>
+<td><button class="btn s" onclick="stmtOpen('${c.id}')">📄 كشف</button> <button class="btn g s" onclick="edit={k:'c',v:S.clients.find(x=>x.id=='${c.id}')};render()">تعديل</button> <button class="btn g s" onclick="del('clients','${c.id}')">حذف</button></td></tr>`).join('')})()||'<tr><td colspan=5>لا يوجد زبائن.</td></tr>'}</table></div>${selBar()}`}
 function saveC(id){const n=$('#cn').value.trim();if(!n)return alert('أدخل الاسم');
 const o={name:n,phone:$('#ct').value,addr:$('#ca').value,ice:$('#ci').value};
 if(id)Object.assign(S.clients.find(p=>p.id===id),o);else S.clients.push({id:uid(),...o});save();edit=null;render()}
@@ -855,6 +855,6 @@ document.addEventListener('pointermove',function(e){if(Math.abs(e.clientX-sx)>10
 document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('tr.srow'))e.preventDefault()});
 document.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('tr.srow');if(!r||e.target.closest('button'))return;if(fired){fired=false;e.preventDefault();return}if(selP.size)toggleP(r.dataset.id)},true)})();document.getElementById("logo").onclick=function(){if((draft||edit)&&!confirm("عندك معلومات مكتوبة ماتسجلاتش. واش تبغي تبدا من الأول؟ غادي تضيع."))return;location.reload()};
 </script>
-<script>(function(){var B=15;try{fetch(location.pathname+(location.search?'&':'?')+'sxv='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/<!-- build (\d+) -->/);var last=+sessionStorage.getItem('sx_rl')||0;if(m&&+m[1]>B&&Date.now()-last>60000){sessionStorage.setItem('sx_rl',String(Date.now()));location.reload()}}).catch(function(){})}catch(e){}})();</script>
+<script>(function(){var B=18;try{fetch(location.pathname+(location.search?'&':'?')+'sxv='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/<!-- build (\d+) -->/);var last=+sessionStorage.getItem('sx_rl')||0;if(m&&+m[1]>B&&Date.now()-last>60000){sessionStorage.setItem('sx_rl',String(Date.now()));location.reload()}}).catch(function(){})}catch(e){}})();</script>
 </body></html>
-<!-- build 15 -->
+<!-- build 18 -->
