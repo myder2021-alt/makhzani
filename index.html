@@ -104,11 +104,11 @@ if(rec())show('unlock');else if(!localStorage.getItem(D))show('set');
 <script>
 const K='makhzeni_v1';
 let S=JSON.parse(localStorage.getItem(K)||'null')||{products:[],clients:[],docs:[],seq:{devis:0,facture:0,bon:0}};
-const save=()=>{localStorage.setItem(K,JSON.stringify(S));if(typeof sxCapture==='function')sxCapture();};
+const save=()=>{localStorage.setItem(K,JSON.stringify(S));if(typeof sxCapture==='function')sxCapture();bkTick();};
 let SHOP=JSON.parse(localStorage.getItem('sh_profile')||'null')||{name:'مخزني',sub:'Gestion de stock',phone:''};
 function saveShop(){SHOP={name:document.getElementById('shn').value.trim()||'مخزني',sub:document.getElementById('shs').value.trim(),phone:document.getElementById('shp').value.trim()};localStorage.setItem('sh_profile',JSON.stringify(SHOP));paintShop();render()}
 function paintShop(){var l=document.getElementById('logo');if(l)l.textContent=SHOP.name}
-window.addEventListener('DOMContentLoaded',paintShop);
+window.addEventListener('DOMContentLoaded',paintShop);window.addEventListener('DOMContentLoaded',function(){setInterval(bkTick,60000);bkTick()});
 const $=s=>document.querySelector(s);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -282,10 +282,11 @@ const sum=a=>a.reduce((x,d)=>x+totals(d).ttc,0);const sumP=a=>a.reduce((x,d)=>x+
 const mo=today().slice(0,7),td=today();const _d=new Date();_d.setDate(_d.getDate()-((_d.getDay()+6)%7));const wk=_d.getFullYear()+'-'+String(_d.getMonth()+1).padStart(2,'0')+'-'+String(_d.getDate()).padStart(2,'0');
 const sl=S.docs.filter(d=>isSale(d)&&!d.merged);const mi=sl.filter(d=>d.date.startsWith(mo)),sj=sl.filter(d=>d.date===td),sw=sl.filter(d=>d.date>=wk);
 const low=stockAlerts();
+const bkOld=(function(){try{var l=localStorage.getItem('sx_bk');if(!l)return true;return (Date.now()-new Date(l+'T00:00:00').getTime())/864e5>7}catch(e){return false}})();
 const val=S.products.reduce((x,p)=>x+p.stock*p.cost,0);
 const cnt={};inv.forEach(d=>d.lines.forEach(l=>cnt[l.name]=(cnt[l.name]||0)+l.qty));
 const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,5);
-return `<div class="grid"><div class="kpi"><small>مبيعات اليوم</small><div>${fmt(sum(sj))} د.م</div></div>
+return `${bkOld?`<div class="card" style="border-right:4px solid #c8102e;color:#c8102e;font-weight:700">⚠ لا توجد نسخة احتياطية منذ أكثر من 7 أيام. ينزّل التطبيق نسخة تلقائياً كل يوم في الوقت المحدد إذا كان مفتوحاً، أو صدّر نسخة من صفحة النسخة الاحتياطية.</div>`:''}<div class="grid"><div class="kpi"><small>مبيعات اليوم</small><div>${fmt(sum(sj))} د.م</div></div>
 <div class="kpi"><small>مبيعات هذا الأسبوع</small><div>${fmt(sum(sw))} د.م</div></div>
 <div class="kpi"><small>مبيعات هذا الشهر</small><div>${fmt(sum(mi))} د.م</div></div>
 <div class="kpi"><small>إجمالي المبيعات</small><div>${fmt(sum(sl))} د.م</div></div>
@@ -409,7 +410,7 @@ let h=`<div class="kpi" style="margin-bottom:12px"><small>المجموع الك�
 if(!G.length)h+='<div class="card"><small>لا شيء. كل الفواتير والبونات مدفوعة.</small></div>';
 h+=G.map(g=>`<div class="card"><h2>${esc(g.nm)} — ${fmt(g.tot)} د.م</h2><div class="tw"><table><tr><th>الرقم</th><th>التاريخ</th><th>الباقي</th><th></th></tr>${g.docs.sort((a,b)=>a.date<b.date?-1:1).map(d=>`<tr><td>${d.type==='bon'?'بون':'فاتورة'} ${d.no}</td><td>${dfmt(d.date)}</td><td><b>${fmt(restAmt(d))}</b>${paidAmt(d)>0?'<br><small>المجموع '+fmt(totals(d).ttc)+' · المدفوع '+fmt(paidAmt(d))+'</small>':''}</td><td><div style="display:flex;flex-direction:column;gap:4px;min-width:96px"><button class="btn s" onclick="tab='docs';view='${d.id}';render()">👁 فتح الوثيقة</button><button class="btn g s" onclick="pay('${d.id}')">✔ تم الدفع</button></div></td></tr>`).join('')}</table><div class="row noprint" style="margin-top:8px"><div><label>دفعة على الحساب</label><input id="cp_amt_${g.k}" type="number" inputmode="decimal" placeholder="المبلغ"></div><div><label>التاريخ</label><input id="cp_dt_${g.k}" type="date" value="${today()}"></div><button class="btn" onclick="addCustPay('${g.k}')">💰 تسجيل الدفعة</button>${g.k==='_'?'':`<button class="btn g" onclick="stmtOpen('${g.k}')">📄 كشف حساب</button>`}</div><small id="cp_msg_${g.k}" style="color:#c8102e"></small></div></div>`).join('');
 return h}
-function backup(){return `<div class="card"><h2>المحل</h2><div class="row"><div><label>اسم المحل / التطبيق</label><input id="shn" value="${esc(SHOP.name)}"></div><div><label>وصف (سطر صغير تحت الاسم في الوثائق)</label><input id="shs" value="${esc(SHOP.sub)}"></div><div><label>هاتف المحل (يظهر في الوثائق)</label><input id="shp" value="${esc(SHOP.phone)}"></div></div><button class="btn" onclick="saveShop()">حفظ</button></div><div class="card"><h2>نسخة احتياطية</h2><p>البيانات محفوظة في هذا الجهاز فقط. احتفظ بنسخة احتياطية بانتظام.</p>
+function backup(){return `<div class="card"><h2>المحل</h2><div class="row"><div><label>اسم المحل / التطبيق</label><input id="shn" value="${esc(SHOP.name)}"></div><div><label>وصف (سطر صغير تحت الاسم في الوثائق)</label><input id="shs" value="${esc(SHOP.sub)}"></div><div><label>هاتف المحل (يظهر في الوثائق)</label><input id="shp" value="${esc(SHOP.phone)}"></div></div><button class="btn" onclick="saveShop()">حفظ</button></div><div class="card"><h2>نسخة احتياطية</h2><p>البيانات محفوظة في هذا الجهاز فقط. احتفظ بنسخة احتياطية بانتظام.</p><p><small>ينزّل التطبيق نسخة تلقائياً كل يوم بعد الوقت المحدد إذا كان مفتوحاً (في مجلد التنزيلات). آخر نسخة: ${localStorage.getItem('sx_bk')||'—'}</small></p><div class="row" style="margin-top:10px"><div><label>وقت النسخ التلقائي اليومي</label><input id="bkt" type="time" value="${localStorage.getItem('sx_bkt')||'20:00'}" onchange="localStorage.setItem('sx_bkt',this.value||'20:00')"></div></div>
 <div class="row"><button class="btn" onclick="exp()">تصدير النسخة</button> <button class="btn k shfile" onclick="expShare()">📤 مشاركة الملف (واتساب)</button></div>
 <input id="bkf" type="file" accept=".json,.txt,application/json,text/plain" style="display:none" onchange="impFile(this)">
 <div class="row" style="margin-top:14px"><button class="btn" onclick="document.getElementById('bkf').click()">📂 اختر ملف النسخة من الجهاز</button></div>
@@ -417,10 +418,13 @@ function backup(){return `<div class="card"><h2>المحل</h2><div class="row">
 <label>أو الصق نص النسخة هنا</label><textarea id="bk" rows="5"></textarea>
 <div class="row" style="margin-top:8px"><button class="btn k" onclick="imp()">استيراد</button></div>
 <div id="bkmsg" style="margin-top:10px;font-weight:700;min-height:20px"></div></div>`}
-async function expShare(){try{var f=new File([JSON.stringify(S)],'secueasy-backup-'+today()+'.json',{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:f.name});return}}catch(e){if(e&&e.name==='AbortError')return}exp()}
-function exp(){const b=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='secueasy-backup-'+today()+'.json';a.click()}
+function bkPayload(){return JSON.stringify({app:'makhzani',v:2,shop:SHOP,data:S})}
+function markBk(){try{localStorage.setItem('sx_bk',today())}catch(e){}}
+function bkTick(){try{var cfg=localStorage.getItem('sx_bkt')||'20:00';if(localStorage.getItem('sx_bk')===today())return;var n=new Date(),hm=('0'+n.getHours()).slice(-2)+':'+('0'+n.getMinutes()).slice(-2);if(hm<cfg)return;const b=new Blob([bkPayload()],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='secueasy-backup-'+today()+'.json';a.click();markBk()}catch(e){}}
+async function expShare(){try{var f=new File([bkPayload()],'secueasy-backup-'+today()+'.json',{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:f.name});markBk();return}}catch(e){if(e&&e.name==='AbortError')return}exp()}
+function exp(){const b=new Blob([bkPayload()],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='secueasy-backup-'+today()+'.json';a.click();markBk()}
 function impMsg(t,ok){const m=document.getElementById('bkmsg');if(m){m.textContent=window.tr?tr(t):t;m.style.color=ok?'#0a7a2f':'#c8102e'}}
-function impData(x,w){if(!x||!x.products||!x.docs)return impMsg(w==='f'?'⚠ هذا الملف ليس نسخة صحيحة من التطبيق.':'⚠ النص غير صحيح. الصق النص كاملاً كما هو في الملف.');
+function impData(x,w){var sh=x&&x.shop;if(x&&x.data&&(x.data.products||x.data.docs))x=x.data;if(!x||!x.products||!x.docs)return impMsg(w==='f'?'⚠ هذا الملف ليس نسخة صحيحة من التطبيق.':'⚠ النص غير صحيح. الصق النص كاملاً كما هو في الملف.');
 var nc=x.clients||[],np=x.products||[],nd=x.docs||[],nr=x.receipts||[];
 if(!confirm('سيتم دمج النسخة مع البيانات الحالية: '+nd.length+' وثيقة، '+nc.length+' زبون، '+np.length+' منتج. لن يُحذف أي شيء من هذا الجهاز. متابعة؟'))return;
 S.clients=S.clients||[];S.products=S.products||[];S.docs=S.docs||[];S.receipts=S.receipts||[];
@@ -432,7 +436,7 @@ d.client=cm[d.client]||d.client;(d.lines||[]).forEach(l=>{if(l.pid&&pm[l.pid])l.
 if(S.docs.some(z=>z.type===d.type&&z.no===d.no))a.dup++;S.docs.push(d);a.d++});
 nr.forEach(r=>{if(!S.receipts.some(z=>z.id===r.id)){S.receipts.push(r);a.r++}});
 S.seq=S.seq||{};Object.keys(x.seq||{}).forEach(k=>{S.seq[k]=Math.max(S.seq[k]||0,x.seq[k]||0)});
-save();impMsg('✔ تم الدمج: '+a.d+' وثيقة جديدة، '+a.c+' زبون جديد، '+a.p+' منتج جديد'+(a.u?('، '+a.u+' وثيقة محدثة'):'')+(a.dup?(' (⚠ '+a.dup+' وثيقة بنفس الرقم لوثيقة موجودة)'):'')+'.',1);setTimeout(()=>go('home'),2500)}
+if(sh&&sh.name){SHOP=sh;try{localStorage.setItem('sh_profile',JSON.stringify(SHOP))}catch(e){}paintShop()}save();impMsg('✔ تم الدمج: '+a.d+' وثيقة جديدة، '+a.c+' زبون جديد، '+a.p+' منتج جديد'+(a.u?('، '+a.u+' وثيقة محدثة'):'')+(a.dup?(' (⚠ '+a.dup+' وثيقة بنفس الرقم لوثيقة موجودة)'):'')+'.',1);setTimeout(()=>go('home'),2500)}
 function imp(){const v=($('#bk').value||'').trim();if(!v)return impMsg('⚠ الخانة خاوية. الصق النص أو اختر الملف.');try{impData(JSON.parse(v),'t')}catch(e){impMsg('⚠ النص غير صحيح. الصق النص كاملاً كما هو في الملف.')}}
 function impFile(i){const f=i.files&&i.files[0];i.value='';if(!f)return;const r=new FileReader();r.onload=()=>{try{impData(JSON.parse(r.result),'f')}catch(e){impMsg('⚠ هذا الملف ليس نسخة صحيحة من التطبيق.')}};r.onerror=()=>impMsg('⚠ تعذرت قراءة الملف. حاول مرة أخرى.');r.readAsText(f)}
 window.addEventListener('DOMContentLoaded',()=>render());
@@ -735,7 +739,7 @@ Object.assign(D,{
 'أدخل سلع وكميات الاستلام يدوياً، راجعها، ثم تُضاف للمخزون.':['Saisissez les articles et quantités reçus, vérifiez, puis ils seront ajoutés au stock.','Enter received items and quantities, review them, then they are added to stock.'],
 'اسم الزبون / Nom du client':['Nom du client','Customer name'],
 'Espèces reçues / نقداً':['Espèces reçues','Cash received'],
-'إحصائيات':['Statistiques','Statistics']});
+'إحصائيات':['Statistiques','Statistics'],'⚠ لا توجد نسخة احتياطية منذ أكثر من 7 أيام. ينزّل التطبيق نسخة تلقائياً كل يوم في الوقت المحدد إذا كان مفتوحاً، أو صدّر نسخة من صفحة النسخة الاحتياطية.':['⚠ Aucune sauvegarde depuis plus de 7 jours. L\'app en télécharge une automatiquement chaque jour à l\'heure choisie si elle est ouverte, ou exportez depuis l\'onglet Sauvegarde.','⚠ No backup for over 7 days. The app downloads one automatically every day at the chosen time if it is open, or export from the Backup tab.'],'ينزّل التطبيق نسخة تلقائياً كل يوم بعد الوقت المحدد إذا كان مفتوحاً (في مجلد التنزيلات). آخر نسخة:':['L\'app télécharge automatiquement une sauvegarde chaque jour après l\'heure choisie si elle est ouverte (dossier Téléchargements). Dernière sauvegarde :','The app automatically downloads a backup every day after the chosen time if it is open (Downloads folder). Last backup:'],'وقت النسخ التلقائي اليومي':['Heure de la sauvegarde automatique quotidienne','Daily automatic backup time']});
 const keys=Object.keys(D).sort((a,b)=>b.length-a.length);
 const L=()=>localStorage.getItem('sx_lang')||'fr';
 const idx=l=>l==='fr'?0:1;
@@ -854,6 +858,6 @@ document.addEventListener('pointermove',function(e){if(Math.abs(e.clientX-sx)>10
 document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('tr.srow'))e.preventDefault()});
 document.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('tr.srow');if(!r||e.target.closest('button'))return;if(fired){fired=false;e.preventDefault();return}if(selP.size)toggleP(r.dataset.id)},true)})();document.getElementById("logo").onclick=function(){if((draft||edit)&&!confirm("عندك معلومات مكتوبة ماتسجلاتش. واش تبغي تبدا من الأول؟ غادي تضيع."))return;location.reload()};
 </script>
-<script>(function(){var B=24;try{fetch(location.pathname+(location.search?'&':'?')+'sxv='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/<!-- build (\d+) -->/);var last=+sessionStorage.getItem('sx_rl')||0;if(m&&+m[1]>B&&Date.now()-last>60000){sessionStorage.setItem('sx_rl',String(Date.now()));location.reload()}}).catch(function(){})}catch(e){}})();</script>
+<script>(function(){var B=25;try{fetch(location.pathname+(location.search?'&':'?')+'sxv='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/<!-- build (\d+) -->/);var last=+sessionStorage.getItem('sx_rl')||0;if(m&&+m[1]>B&&Date.now()-last>60000){sessionStorage.setItem('sx_rl',String(Date.now()));location.reload()}}).catch(function(){})}catch(e){}})();</script>
 </body></html>
-<!-- build 24 -->
+<!-- build 25 -->
