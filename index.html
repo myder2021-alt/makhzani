@@ -288,9 +288,9 @@ const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,5);
 return `<div class="grid"><div class="kpi"><small>مبيعات اليوم</small><div>${fmt(sum(sj))} د.م</div></div>
 <div class="kpi"><small>مبيعات هذا الأسبوع</small><div>${fmt(sum(sw))} د.م</div></div>
 <div class="kpi"><small>مبيعات هذا الشهر</small><div>${fmt(sum(mi))} د.م</div></div>
-<div class="kpi"><small>إجمالي الفواتير</small><div>${fmt(sum(inv))} د.م</div></div>
-<div class="kpi"><small>مدفوع</small><div>${fmt(sumP(inv))} د.م</div></div>
-<div class="kpi"><small>غير مدفوع</small><div>${fmt(sum(inv)-sumP(inv))} د.م</div></div>
+<div class="kpi"><small>إجمالي المبيعات</small><div>${fmt(sum(sl))} د.م</div></div>
+<div class="kpi"><small>مدفوع</small><div>${fmt(sumP(sl))} د.م</div></div>
+<div class="kpi"><small>غير مدفوع</small><div>${fmt(sum(sl)-sumP(sl))} د.م</div></div>
 <div class="kpi"><small>عروض ثمن مفتوحة</small><div>${S.docs.filter(d=>d.type==='devis'&&!d.converted&&!d.merged).length}</div></div></div>
 ${alertsCard()}
 <div class="card"><h2>الأكثر مبيعاً</h2>${top.length?top.map(([n,q])=>`<div>${esc(n)}: ${q}</div>`).join(''):'<small>لا توجد فواتير بعد.</small>'}</div>
@@ -599,7 +599,7 @@ const D={
 'نسخة احتياطية':['Sauvegarde','Backup'],
 'مبيعات اليوم':['Ventes du jour','Sales today'],'مبيعات هذا الأسبوع':['Ventes de la semaine','Sales this week'],'مبيعات هذا الشهر':['Ventes du mois','Sales this month'],
 'د.م':['DH','MAD'],
-'إجمالي الفواتير':['Total des factures','Total invoices'],
+'إجمالي المبيعات':['Total des ventes','Total sales'],
 'غير مدفوع':['Impayé','Unpaid'],
 'مدفوعة':['Payée','Paid'],
 'مدفوع':['Payé','Paid'],
@@ -854,6 +854,6 @@ document.addEventListener('pointermove',function(e){if(Math.abs(e.clientX-sx)>10
 document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('tr.srow'))e.preventDefault()});
 document.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('tr.srow');if(!r||e.target.closest('button'))return;if(fired){fired=false;e.preventDefault();return}if(selP.size)toggleP(r.dataset.id)},true)})();document.getElementById("logo").onclick=function(){if((draft||edit)&&!confirm("عندك معلومات مكتوبة ماتسجلاتش. واش تبغي تبدا من الأول؟ غادي تضيع."))return;location.reload()};
 </script>
-<script>(function(){var B=23;try{fetch(location.pathname+(location.search?'&':'?')+'sxv='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/<!-- build (\d+) -->/);var last=+sessionStorage.getItem('sx_rl')||0;if(m&&+m[1]>B&&Date.now()-last>60000){sessionStorage.setItem('sx_rl',String(Date.now()));location.reload()}}).catch(function(){})}catch(e){}})();</script>
+<script>(function(){var B=24;try{fetch(location.pathname+(location.search?'&':'?')+'sxv='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/<!-- build (\d+) -->/);var last=+sessionStorage.getItem('sx_rl')||0;if(m&&+m[1]>B&&Date.now()-last>60000){sessionStorage.setItem('sx_rl',String(Date.now()));location.reload()}}).catch(function(){})}catch(e){}})();</script>
 </body></html>
-<!-- build 23 -->
+<!-- build 24 -->
