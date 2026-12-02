@@ -99,7 +99,7 @@ document.addEventListener('visibilitychange',function(){if(document.hidden)hid=D
 if(rec())show('unlock');else if(!localStorage.getItem(D))show('set');
 })();</script>
 
-<header><b id="logo" style="cursor:pointer" role="button">مخزني</b><span>تسيير المخزون</span></header>
+<header><b id="logo" style="cursor:pointer" role="button">مخزني</b></header>
 <nav id="nav"></nav><main id="app"></main>
 <script>
 const K='makhzeni_v1';
@@ -815,6 +815,6 @@ document.addEventListener('pointermove',function(e){if(Math.abs(e.clientX-sx)>10
 document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('tr.srow'))e.preventDefault()});
 document.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('tr.srow');if(!r||e.target.closest('button'))return;if(fired){fired=false;e.preventDefault();return}if(selP.size)toggleP(r.dataset.id)},true)})();document.getElementById("logo").onclick=function(){if((draft||edit)&&!confirm("عندك معلومات مكتوبة ماتسجلاتش. واش تبغي تبدا من الأول؟ غادي تضيع."))return;location.reload()};
 </script>
-<script>(function(){var B=6;try{fetch(location.pathname+(location.search?'&':'?')+'sxv='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/<!-- build (\d+) -->/);var last=+sessionStorage.getItem('sx_rl')||0;if(m&&+m[1]>B&&Date.now()-last>60000){sessionStorage.setItem('sx_rl',String(Date.now()));location.reload()}}).catch(function(){})}catch(e){}})();</script>
+<script>(function(){var B=7;try{fetch(location.pathname+(location.search?'&':'?')+'sxv='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/<!-- build (\d+) -->/);var last=+sessionStorage.getItem('sx_rl')||0;if(m&&+m[1]>B&&Date.now()-last>60000){sessionStorage.setItem('sx_rl',String(Date.now()));location.reload()}}).catch(function(){})}catch(e){}})();</script>
 </body></html>
-<!-- build 6 -->
+<!-- build 7 -->
