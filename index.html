@@ -240,8 +240,7 @@ txt(dfmt(today()),19,0,'c');adv(25);
 txt('Client: '+c.name,20,1,'c');adv(26);if(c.phone){txt(c.phone,18,0,'c');adv(24)}
 ln(1);adv(2);
 sd.L.forEach(function(d){var nm=d.type==='devis'?'Devis':d.type==='bon'?'Bon':'Facture';
-rl(dfmt(d.date)+'  '+nm+' '+d.no,L2(fmt(totals(d).ttc)),20,0);
-if(isSale(d)&&(paidAmt(d)>0||restAmt(d)>0))rl('   Payé '+L2(fmt(paidAmt(d)))+' · Reste',L2(fmt(restAmt(d))),18,0)});
+rl(dfmt(d.date)+'  '+nm+' '+d.no,L2(fmt(totals(d).ttc)),20,0)});
 adv(2);ln(1);adv(4);
 rl('*** TOTAL',L2(fmt(sd.tot)+' DH'),22,1);
 rl('*** PAYÉ',L2(fmt(sd.pd2)+' DH'),20,0);
@@ -353,12 +352,12 @@ S.docs.push(nd);selP.clear();save();combo=null;view=nd.id;render();scrollTo(0,0)
 function stmtOpen(cid){stmt=cid;tab='clients';view=null;draft=null;combo=null;render();scrollTo(0,0)}
 function stmtData(cid){const c=S.clients.find(x=>x.id===cid);if(!c)return null;const L=S.docs.filter(d=>(d.client||'')===cid&&!d.merged).sort((a,b)=>a.date.localeCompare(b.date)||String(a.no).localeCompare(String(b.no),undefined,{numeric:true}));const SL=L.filter(isSale),tot=SL.reduce((a,d)=>a+totals(d).ttc,0),pd2=SL.reduce((a,d)=>a+paidAmt(d),0),r2=SL.reduce((a,d)=>a+restAmt(d),0);return {c,L,tot,pd2,r2}}
 function stmtView(){const sd=stmtData(stmt);if(!sd){stmt=null;return clients()}const c=sd.c,L=sd.L;
-let bal=0;const rows=L.map(d=>{const tt=totals(d).ttc,s=isSale(d),pd=s?paidAmt(d):0,r=s?restAmt(d):0;bal+=r;return `<tr><td><bdi dir="ltr">${dfmt(d.date)}</bdi></td><td>${d.type==='devis'?'عرض ثمن':d.type==='bon'?'بون':'فاتورة'} ${d.no}</td><td>${fmt(tt)}</td><td>${s?fmt(pd):'-'}</td><td>${s?fmt(r):'-'}</td><td><b>${s?fmt(bal):'-'}</b></td></tr>`}).join('');
+const rows=L.map(d=>`<tr><td><bdi dir="ltr">${dfmt(d.date)}</bdi></td><td>${d.type==='devis'?'عرض ثمن':d.type==='bon'?'بون':'فاتورة'} ${d.no}</td><td><b>${fmt(totals(d).ttc)}</b></td></tr>`).join('');
 const tot=sd.tot,pd2=sd.pd2,r2=sd.r2;
 return `<div class="row noprint"><button class="btn" onclick="doPrint()">طباعة / حفظ PDF</button><button class="btn k" onclick="tkStmt()">🧾 تذكرة Epson</button><button class="btn g" onclick="stmt=null;render()">رجوع</button></div>
 <div class="sheet"><div class="top"><div><div class="nm">${esc(SHOP.name)}</div>${SHOP.sub?`<small>${esc(SHOP.sub)}</small>`:''}${SHOP.phone?`<div style="font-weight:700;margin-top:2px">الهاتف: <bdi dir="ltr">${esc(SHOP.phone)}</bdi></div>`:''}</div><div style="text-align:left"><h1>كشف حساب زبون</h1><div dir="ltr" style="font-weight:700">RELEVÉ CLIENT</div><div style="white-space:nowrap">التاريخ: <bdi dir="ltr">${dfmt(today())}</bdi></div></div></div>
 <div class="cbox"><b>الزبون:</b> ${esc(c.name||'-')}<br>${esc(c.addr||'')} ${c.ice?' — ICE: '+esc(c.ice):''} ${c.phone?'<br>'+esc(c.phone):''}</div>
-<table><tr><th>التاريخ</th><th>الوثيقة</th><th>المجموع</th><th>المدفوع</th><th>الباقي</th><th>الرصيد</th></tr>${rows||'<tr><td colspan=6>لا توجد وثائق.</td></tr>'}</table>
+<table><tr><th>التاريخ</th><th>الوثيقة</th><th>المبلغ</th></tr>${rows||'<tr><td colspan=3>لا توجد وثائق.</td></tr>'}</table>
 <div class="tot"><div><span>المجموع</span><span>${fmt(tot)}</span></div><div><span>المدفوع</span><span>${fmt(pd2)}</span></div><div class="t"><span>الباقي</span><span>${fmt(r2)} د.م</span></div></div></div>`}
 function addCustPay(k){const cid=k==='_'?'':k,T=x=>window.tr?tr(x):x,ae=document.getElementById('cp_amt_'+k),de=document.getElementById('cp_dt_'+k),m=document.getElementById('cp_msg_'+k);if(!ae)return;const a=parseFloat(String(ae.value).replace(',','.')),dt=(de&&de.value)||today();
 if(!(a>0)){if(m)m.textContent=T('⚠ اكتب مبلغ الدفعة.');return}
@@ -675,7 +674,7 @@ const D={
 '👁 فتح الوثيقة':['👁 Ouvrir','👁 Open'],
 '✔ تم الدفع':['✔ Marquer payée','✔ Mark paid'],
 '💰 الدفعات':['💰 Paiements','💰 Payments'],'📤 مشاركة PDF':['📤 Partager le PDF','📤 Share PDF'],'⏳ جاري تحضير PDF...':['⏳ Préparation du PDF...','⏳ Preparing the PDF...'],'✔ تم فتح المشاركة':['✔ Partage ouvert','✔ Share opened'],'⚠ تعذرت المشاركة. حاول مرة أخرى.':['⚠ Partage impossible. Réessayez.','⚠ Could not share. Try again.'],'✔ تم تحميل PDF (المشاركة المباشرة غير مدعومة هنا)':['✔ PDF téléchargé (le partage direct n\'est pas pris en charge ici)','✔ PDF downloaded (direct sharing not supported here)'],'⚠ تعذر إنشاء PDF.':['⚠ Impossible de créer le PDF.','⚠ Could not create the PDF.'],'المدفوع':['Payé','Paid'],'الباقي':['Reste','Remaining'],'مبلغ الدفعة':['Montant du paiement','Payment amount'],'+ تسجيل دفعة':['+ Enregistrer un paiement','+ Record payment'],'✔ مدفوعة بالكامل':['✔ Payée en totalité','✔ Fully paid'],'دفعة جزئية':['Paiement partiel','Partial payment'],'الباقي ':['Reste ','Remaining '],'دفعة ':['Paiement ','Payment '],
-'⚠ اكتب مبلغ الدفعة.':['⚠ Saisissez le montant du paiement.','⚠ Enter the payment amount.'],'⚠ المبلغ أكبر من الباقي. الباقي:':['⚠ Le montant dépasse le reste. Reste :','⚠ Amount is more than the remaining. Remaining:'],
+'المبلغ':['Montant','Amount'],'⚠ اكتب مبلغ الدفعة.':['⚠ Saisissez le montant du paiement.','⚠ Enter the payment amount.'],'⚠ المبلغ أكبر من الباقي. الباقي:':['⚠ Le montant dépasse le reste. Reste :','⚠ Amount is more than the remaining. Remaining:'],
 'حذف هذه الدفعة؟':['Supprimer ce paiement ?','Delete this payment?'],'إلغاء كل الدفعات المسجلة لهذه الوثيقة؟':['Annuler tous les paiements de ce document ?','Cancel all payments of this document?']
 };
 Object.assign(D,{
@@ -816,6 +815,6 @@ document.addEventListener('pointermove',function(e){if(Math.abs(e.clientX-sx)>10
 document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('tr.srow'))e.preventDefault()});
 document.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('tr.srow');if(!r||e.target.closest('button'))return;if(fired){fired=false;e.preventDefault();return}if(selP.size)toggleP(r.dataset.id)},true)})();document.getElementById("logo").onclick=function(){if((draft||edit)&&!confirm("عندك معلومات مكتوبة ماتسجلاتش. واش تبغي تبدا من الأول؟ غادي تضيع."))return;location.reload()};
 </script>
-<script>(function(){var B=5;try{fetch(location.pathname+(location.search?'&':'?')+'sxv='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/<!-- build (\d+) -->/);var last=+sessionStorage.getItem('sx_rl')||0;if(m&&+m[1]>B&&Date.now()-last>60000){sessionStorage.setItem('sx_rl',String(Date.now()));location.reload()}}).catch(function(){})}catch(e){}})();</script>
+<script>(function(){var B=6;try{fetch(location.pathname+(location.search?'&':'?')+'sxv='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/<!-- build (\d+) -->/);var last=+sessionStorage.getItem('sx_rl')||0;if(m&&+m[1]>B&&Date.now()-last>60000){sessionStorage.setItem('sx_rl',String(Date.now()));location.reload()}}).catch(function(){})}catch(e){}})();</script>
 </body></html>
-<!-- build 5 -->
+<!-- build 6 -->
