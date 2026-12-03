@@ -104,6 +104,7 @@ if(rec())show('unlock');else if(!localStorage.getItem(D))show('set');
 <script>
 const K='makhzeni_v1';
 let S=JSON.parse(localStorage.getItem(K)||'null')||{products:[],clients:[],docs:[],seq:{devis:0,facture:0,bon:0}};
+S.cheques=S.cheques||[];
 const save=()=>{localStorage.setItem(K,JSON.stringify(S));if(typeof sxCapture==='function')sxCapture();bkTick();};
 let SHOP=JSON.parse(localStorage.getItem('sh_profile')||'null')||{name:'مخزني',sub:'Gestion de stock',phone:''};
 function saveShop(){SHOP={name:document.getElementById('shn').value.trim()||'مخزني',sub:document.getElementById('shs').value.trim(),phone:document.getElementById('shp').value.trim()};localStorage.setItem('sh_profile',JSON.stringify(SHOP));paintShop();render()}
@@ -116,7 +117,7 @@ const fmt=n=>(Math.round(n*100)/100).toLocaleString('en-US',{maximumFractionDigi
 const today=()=>new Date().toISOString().slice(0,10);
 const dfmt=d=>d.split('-').reverse().join('/');
 window.HIDE_TABS=[];let tab='home',view=null,draft=null,edit=null;
-const tabs=[['home','الملخص'],['products','المنتجات والمخزون'],['clients','الزبائن'],['docs','عروض الثمن والفواتير'],['credit','الكريدي'],['recv','استلام سلعة'],['stats','إحصائيات'],['backup','نسخة احتياطية']];
+const tabs=[['home','الملخص'],['products','المنتجات والمخزون'],['clients','الزبائن'],['docs','عروض الثمن والفواتير'],['credit','الكريدي'],['chq','الشيكات'],['recv','استلام سلعة'],['stats','إحصائيات'],['backup','نسخة احتياطية']];
 window.ivType=localStorage.getItem('sx_ivt')||'facture';
 const isSale=d=>d.type==='facture'||d.type==='bon';
 function totals(d){const ht=d.lines.reduce((a,l)=>a+l.qty*l.price,0);const tva=d.type==='bon'?0:ht*(d.tva/100);return{ht,tva,ttc:ht+tva}}
@@ -155,7 +156,7 @@ function payWord(){const l=curLang();return l==='ar'?'دفعة':l==='en'?'Paymen
 function render(){
 if(window.HIDE_TABS.indexOf(tab)>=0)tab='home';$('#nav').innerHTML=tabs.filter(t=>window.HIDE_TABS.indexOf(t[0])<0).map(([k,v])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')">${v}</button>`).join('');
 const a=$('#app');
-if(tab==='home')a.innerHTML=home();else if(tab==='products')a.innerHTML=products();else if(tab==='clients')a.innerHTML=stmt?stmtView():clients();else if(tab==='recv')a.innerHTML=recv();else if(tab==='stats')a.innerHTML=stats();else if(tab==='docs')a.innerHTML=combo?comboView():view?sheet(S.docs.find(d=>d.id===view)):draft?form():docs();else if(tab==='credit')a.innerHTML=credit();else a.innerHTML=backup();
+if(tab==='home')a.innerHTML=home();else if(tab==='products')a.innerHTML=products();else if(tab==='clients')a.innerHTML=stmt?stmtView():clients();else if(tab==='recv')a.innerHTML=recv();else if(tab==='stats')a.innerHTML=stats();else if(tab==='docs')a.innerHTML=combo?comboView():view?sheet(S.docs.find(d=>d.id===view)):draft?form():docs();else if(tab==='credit')a.innerHTML=credit();else if(tab==='chq')a.innerHTML=chq();else a.innerHTML=backup();
 }
 const selP=new Set();
 function selList(){return tab==='products'?S.products:tab==='clients'?S.clients:tab==='docs'?S.docs.filter(d=>!d.merged):tab==='recv'?(S.receipts||[]):[]}
@@ -283,10 +284,11 @@ const mo=today().slice(0,7),td=today();const _d=new Date();_d.setDate(_d.getDate
 const sl=S.docs.filter(d=>isSale(d)&&!d.merged);const mi=sl.filter(d=>d.date.startsWith(mo)),sj=sl.filter(d=>d.date===td),sw=sl.filter(d=>d.date>=wk);
 const low=stockAlerts();
 const bkOld=(function(){try{var l=localStorage.getItem('sx_bk');if(!l)return true;return (Date.now()-new Date(l+'T00:00:00').getTime())/864e5>7}catch(e){return false}})();
+const chqN=(S.cheques||[]).filter(c=>c.st==='wait'&&c.due&&c.due<=(function(){var d=new Date();d.setDate(d.getDate()+3);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})()).length;
 const val=S.products.reduce((x,p)=>x+p.stock*p.cost,0);
 const cnt={};inv.forEach(d=>d.lines.forEach(l=>cnt[l.name]=(cnt[l.name]||0)+l.qty));
 const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,5);
-return `${bkOld?`<div class="card" style="border-right:4px solid #c8102e;color:#c8102e;font-weight:700">⚠ لا توجد نسخة احتياطية منذ أكثر من 7 أيام. ينزّل التطبيق نسخة تلقائياً كل يوم في الوقت المحدد إذا كان مفتوحاً، أو صدّر نسخة من صفحة النسخة الاحتياطية.</div>`:''}<div class="grid"><div class="kpi"><small>مبيعات اليوم</small><div>${fmt(sum(sj))} د.م</div></div>
+return `${bkOld?`<div class="card" style="border-right:4px solid #c8102e;color:#c8102e;font-weight:700">⚠ لا توجد نسخة احتياطية منذ أكثر من 7 أيام. ينزّل التطبيق نسخة تلقائياً كل يوم في الوقت المحدد إذا كان مفتوحاً، أو صدّر نسخة من صفحة النسخة الاحتياطية.</div>`:''}${chqN?`<div class="card" style="border-right:4px solid #8a6d00;color:#8a6d00;font-weight:700">⚠ ${chqN} شيك في الانتظار وصل أو قرب تاريخ استحقاقه. راجع صفحة الشيكات.</div>`:''}<div class="grid"><div class="kpi"><small>مبيعات اليوم</small><div>${fmt(sum(sj))} د.م</div></div>
 <div class="kpi"><small>مبيعات هذا الأسبوع</small><div>${fmt(sum(sw))} د.م</div></div>
 <div class="kpi"><small>مبيعات هذا الشهر</small><div>${fmt(sum(mi))} د.م</div></div>
 <div class="kpi"><small>إجمالي المبيعات</small><div>${fmt(sum(sl))} د.م</div></div>
@@ -439,7 +441,7 @@ async function expShare(){try{var f=new File([bkPayload()],bkName(),{type:'appli
 function exp(){bkDownload();localStorage.setItem('sx_bkhow','download');markBk()}
 function impMsg(t,ok){const m=document.getElementById('bkmsg');if(m){m.textContent=window.tr?tr(t):t;m.style.color=ok?'#0a7a2f':'#c8102e'}}
 function impData(x,w){var sh=x&&x.shop;if(x&&x.data&&(x.data.products||x.data.docs))x=x.data;if(!x||!x.products||!x.docs)return impMsg(w==='f'?'⚠ هذا الملف ليس نسخة صحيحة من التطبيق.':'⚠ النص غير صحيح. الصق النص كاملاً كما هو في الملف.');
-var nc=x.clients||[],np=x.products||[],nd=x.docs||[],nr=x.receipts||[];
+var nc=x.clients||[],np=x.products||[],nd=x.docs||[],nr=x.receipts||[],nq=x.cheques||[];
 if(!confirm('سيتم دمج النسخة مع البيانات الحالية: '+nd.length+' وثيقة، '+nc.length+' زبون، '+np.length+' منتج. لن يُحذف أي شيء من هذا الجهاز. متابعة؟'))return;
 S.clients=S.clients||[];S.products=S.products||[];S.docs=S.docs||[];S.receipts=S.receipts||[];
 var cm={},pm={},a={c:0,p:0,d:0,u:0,r:0,dup:0},nm=v=>(v||'').trim().toLowerCase();
@@ -449,6 +451,7 @@ nd.forEach(d=>{var e=S.docs.find(z=>z.id===d.id);if(e){if((d.pays||[]).length>(e
 d.client=cm[d.client]||d.client;(d.lines||[]).forEach(l=>{if(l.pid&&pm[l.pid])l.pid=pm[l.pid]});
 if(S.docs.some(z=>z.type===d.type&&z.no===d.no))a.dup++;S.docs.push(d);a.d++});
 nr.forEach(r=>{if(!S.receipts.some(z=>z.id===r.id)){S.receipts.push(r);a.r++}});
+nq.forEach(q=>{if(!S.cheques.some(z=>z.id===q.id))S.cheques.push(q)});
 S.seq=S.seq||{};Object.keys(x.seq||{}).forEach(k=>{S.seq[k]=Math.max(S.seq[k]||0,x.seq[k]||0)});
 if(sh&&sh.name){SHOP=sh;try{localStorage.setItem('sh_profile',JSON.stringify(SHOP))}catch(e){}paintShop()}save();impMsg('✔ تم الدمج: '+a.d+' وثيقة جديدة، '+a.c+' زبون جديد، '+a.p+' منتج جديد'+(a.u?('، '+a.u+' وثيقة محدثة'):'')+(a.dup?(' (⚠ '+a.dup+' وثيقة بنفس الرقم لوثيقة موجودة)'):'')+'.',1);setTimeout(()=>go('home'),2500)}
 function imp(){const v=($('#bk').value||'').trim();if(!v)return impMsg('⚠ الخانة خاوية. الصق النص أو اختر الملف.');try{impData(JSON.parse(v),'t')}catch(e){impMsg('⚠ النص غير صحيح. الصق النص كاملاً كما هو في الملف.')}}
@@ -515,6 +518,38 @@ var bl={items:null,busy:false,msg:'',sup:''};
 S.receipts=S.receipts||[];
 function blNorm(x){return String(x||'').toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]+/g,' ').trim()}
 function blMatch(n){var a=blNorm(n);if(!a)return '';var best='',sc=0,aw=a.split(' ');S.products.forEach(function(p){var b=blNorm(p.name);if(!b)return;var s=0;if(a===b)s=100;else{var bw=b.split(' ');var c=aw.filter(function(w){return w.length>1&&bw.indexOf(w)>-1}).length;s=c/Math.max(aw.length,bw.length)*10}if(s>sc){sc=s;best=p.id}});return sc>=6?best:''}
+let chqF={k:'',s:''};
+function chqSoon(){var d=new Date();d.setDate(d.getDate()+3);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function chq(){var L=(S.cheques||[]).slice().sort((a,b)=>(a.due||'').localeCompare(b.due||''));
+if(chqF.k)L=L.filter(c=>c.kind===chqF.k);if(chqF.s)L=L.filter(c=>c.st===chqF.s);
+var td=today(),soon=chqSoon();
+var pend=(S.cheques||[]).filter(c=>c.st==='wait');
+var pin=pend.filter(c=>c.kind==='in').reduce((x,c)=>x+(+c.amount||0),0),pout=pend.filter(c=>c.kind==='out').reduce((x,c)=>x+(+c.amount||0),0);
+var h='<div class="card"><h2>الشيكات</h2><small>تتبع الشيكات الواردة من الزبائن والصادرة للموردين.</small>';
+h+='<div class="row" style="margin-top:8px"><div><label>النوع</label><select id="cqk"><option value="in">شيك وارد (من زبون)</option><option value="out">شيك صادر (لمورد)</option></select></div><div><label>المبلغ</label><input id="cqa" type="number" inputmode="decimal" placeholder="0.00"></div><div><label>رقم الشيك</label><input id="cqn"></div></div>';
+h+='<div class="row"><div><label>البنك</label><input id="cqb"></div><div><label>الزبون / المورد</label><input id="cqw" list="clq" autocomplete="off"></div><div><label>تاريخ الاستحقاق</label><input id="cqd" type="date" value="'+td+'"></div></div>';
+h+='<datalist id="clq">'+S.clients.map(c=>'<option value="'+esc(c.name)+'">').join('')+'</datalist>';
+h+='<div class="row"><button class="btn" onclick="chqAdd()">إضافة شيك</button></div><small id="cqm" style="color:#c8102e;font-weight:700;min-height:16px;display:block"></small></div>';
+h+='<div class="card"><div class="row"><div><label>النوع</label><select onchange="chqF.k=this.value;render()"><option value="">كل الأنواع</option><option value="in"'+(chqF.k==='in'?' selected':'')+'>وارد</option><option value="out"'+(chqF.k==='out'?' selected':'')+'>صادر</option></select></div><div><label>الحالة</label><select onchange="chqF.s=this.value;render()"><option value="">كل الحالات</option><option value="wait"'+(chqF.s==='wait'?' selected':'')+'>في الانتظار</option><option value="cashed"'+(chqF.s==='cashed'?' selected':'')+'>مُصرف</option><option value="rejected"'+(chqF.s==='rejected'?' selected':'')+'>مرفوض</option></select></div></div>';
+h+='<small>الإجمالي في الانتظار — وارد: '+fmt(pin)+' د.م · صادر: '+fmt(pout)+' د.م</small>';
+h+='<div class="tw" style="margin-top:8px"><table><tr><th>الاستحقاق</th><th>N°</th><th>البنك</th><th>الاسم</th><th>المبلغ</th><th>الحالة</th><th></th></tr>';
+h+=L.map(function(c){var late=c.st==='wait'&&c.due&&c.due<td,nr=c.st==='wait'&&c.due&&c.due>=td&&c.due<=soon;
+var st=c.st==='wait'?(late?'<span class="tag r">متأخر</span>':nr?'<span class="tag" style="background:#fff3cd;color:#8a6d00">قريب</span>':'<span class="tag">في الانتظار</span>'):c.st==='cashed'?'<span class="tag" style="background:#d9f2e3;color:#0a7a2f">مُصرف</span>':'<span class="tag r">مرفوض</span>';
+return '<tr'+(late?' style="background:#fde3e7"':nr?' style="background:#fff8e1"':'')+'><td>'+dfmt(c.due)+'</td><td>'+esc(c.no||'-')+'</td><td>'+esc(c.bank||'-')+'</td><td>'+(c.kind==='in'?'⬇ ':'⬆ ')+esc(c.who||'-')+'</td><td><b>'+fmt(c.amount)+'</b></td><td>'+st+'</td><td style="white-space:nowrap">'+(c.st!=='cashed'?'<button class="btn g s" title="مُصرف" onclick="chqSet(\''+c.id+'\',\'cashed\')">✔</button>':'')+(c.st!=='rejected'?'<button class="btn k s" title="مرفوض" onclick="chqSet(\''+c.id+'\',\'rejected\')">✖</button>':'')+(c.st!=='wait'?'<button class="btn s" title="في الانتظار" onclick="chqSet(\''+c.id+'\',\'wait\')">↩</button>':'')+'<button class="btn g s" title="حذف" onclick="chqDel(\''+c.id+'\')">🗑</button></td></tr>'}).join('')||'<tr><td colspan=7>لا توجد شيكات.</td></tr>';
+h+='</table></div></div>';return h}
+function chqAdd(){var T=x=>window.tr?tr(x):x,m=document.getElementById('cqm');
+var k=document.getElementById('cqk').value,a=parseFloat(String(document.getElementById('cqa').value).replace(',','.')),no=document.getElementById('cqn').value.trim(),bk=document.getElementById('cqb').value.trim(),w=document.getElementById('cqw').value.trim(),d=document.getElementById('cqd').value;
+if(!(a>0)){if(m)m.textContent=T('⚠ اكتب مبلغ الشيك.');return}
+if(!w){if(m)m.textContent=T('⚠ اكتب الاسم (الزبون أو المورد).');return}
+var cl=k==='in'?S.clients.find(c=>(c.name||'').trim().toLowerCase()===w.toLowerCase()):null;
+S.cheques=S.cheques||[];S.cheques.push({id:uid(),kind:k,no:no,bank:bk,amount:Math.round(a*100)/100,who:w,client:cl?cl.id:'',due:d||today(),st:'wait',date:today()});
+save();render()}
+function chqSet(id,st){var c=(S.cheques||[]).find(x=>x.id===id);if(!c)return;var T=x=>window.tr?tr(x):x;
+if(st==='cashed'&&c.kind==='in'&&c.client&&c.amount>0&&c.st!=='cashed'&&confirm(T('تسجيل المبلغ كدفعة على حساب الزبون؟'))){
+var left=c.amount,LD=S.docs.filter(d=>isSale(d)&&!d.paid&&!d.merged&&(d.client||'')===c.client).sort((x,y)=>x.date.localeCompare(y.date)||String(x.no).localeCompare(String(y.no),undefined,{numeric:true}));
+LD.forEach(d=>{if(left<=0)return;var r=restAmt(d),take=Math.min(r,left);if(take>0){d.pays=d.pays||[];d.pays.push({date:today(),amt:Math.round(take*100)/100});if(restAmt(d)<=0)d.paid=true;left=Math.round((left-take)*100)/100}})}
+c.st=st;save();render()}
+function chqDel(id){var T=x=>window.tr?tr(x):x;if(!confirm(T('حذف الشيك؟')))return;S.cheques=(S.cheques||[]).filter(x=>x.id!==id);save();render()}
 function recv(){
 var h='<div class="card"><h2>استلام سلعة من بون التوصيل</h2><small>أدخل سلع وكميات الاستلام يدوياً، راجعها، ثم تُضاف للمخزون.</small>';
 h+='';
@@ -549,6 +584,18 @@ S.receipts.push({id:uid(),date:today(),sup:bl.sup,lines:lines});save();bl={items
 <script>
 (function(){
 const D={
+'الشيكات':['Chèques','Cheques'],'تتبع الشيكات الواردة من الزبائن والصادرة للموردين.':['Suivez les chèques reçus des clients et émis aux fournisseurs.','Track cheques received from customers and issued to suppliers.'],
+'شيك وارد (من زبون)':['Chèque reçu (client)','Cheque received (customer)'],'شيك صادر (لمورد)':['Chèque émis (fournisseur)','Cheque issued (supplier)'],
+'رقم الشيك':['N° du chèque','Cheque no.'],'البنك':['Banque','Bank'],'الزبون / المورد':['Client / Fournisseur','Customer / Supplier'],
+'تاريخ الاستحقاق':['Échéance','Due date'],'الاستحقاق':['Échéance','Due date'],'إضافة شيك':['Ajouter un chèque','Add cheque'],
+'كل الأنواع':['Tous types','All types'],'كل الحالات':['Tous statuts','All statuses'],'وارد':['Reçus','Received'],'صادر':['Émis','Issued'],
+'في الانتظار':['En attente','Pending'],'مُصرف':['Encaissé','Cashed'],'مرفوض':['Rejeté','Rejected'],
+'متأخر':['En retard','Overdue'],'قريب':['Bientôt','Soon'],
+'الإجمالي في الانتظار':['Total en attente','Total pending'],'لا توجد شيكات.':['Aucun chèque.','No cheques.'],
+'⚠ اكتب مبلغ الشيك.':['⚠ Entrez le montant du chèque.','⚠ Enter the cheque amount.'],'⚠ اكتب الاسم (الزبون أو المورد).':['⚠ Entrez le nom (client ou fournisseur).','⚠ Enter the name (customer or supplier).'],
+'تسجيل المبلغ كدفعة على حساب الزبون؟':['Enregistrer le montant comme paiement sur le compte du client ?','Record the amount as a payment on the customer account?'],
+'حذف الشيك؟':['Supprimer ce chèque ?','Delete this cheque?'],
+'شيك في الانتظار وصل أو قرب تاريخ استحقاقه. راجع صفحة الشيكات.':['chèque(s) en attente arrivé(s) à échéance ou bientôt dus. Voir la page Chèques.','pending cheque(s) due or due soon. See the Cheques page.'],
 '🖨️ طباعة':['🖨️ Imprimer','🖨️ Print'],'اختر طابعة Epson في نافذة الطباعة':['Choisissez l\'imprimante Epson dans la fenêtre d\'impression','Choose the Epson printer in the print window'],
 '+ إضافة سطر':['+ Ajouter une ligne','+ Add a line'],
 '+ سطر حر (اكتب أي سلعة)':['+ Ligne libre (écrire n\'importe quel article)','+ Free line (type any item)'],'أو أضف من المنتجات المسجلة':['Ou ajouter depuis les produits enregistrés','Or add from saved products'],
@@ -872,6 +919,6 @@ document.addEventListener('pointermove',function(e){if(Math.abs(e.clientX-sx)>10
 document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('tr.srow'))e.preventDefault()});
 document.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('tr.srow');if(!r||e.target.closest('button'))return;if(fired){fired=false;e.preventDefault();return}if(selP.size)toggleP(r.dataset.id)},true)})();document.getElementById("logo").onclick=function(){if((draft||edit)&&!confirm("عندك معلومات مكتوبة ماتسجلاتش. واش تبغي تبدا من الأول؟ غادي تضيع."))return;location.reload()};
 </script>
-<script>(function(){var B=30;function sxv(){try{fetch(location.pathname+(location.search?'&':'?')+'sxv='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/<!-- build (\d+) -->/);var last=+sessionStorage.getItem('sx_rl')||0;if(m&&+m[1]>B&&Date.now()-last>60000){sessionStorage.setItem('sx_rl',String(Date.now()));location.replace(location.pathname+'?sxv='+Date.now())}}).catch(function(){})}catch(e){}}sxv();setInterval(sxv,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)sxv()});window.addEventListener('focus',sxv)})();</script>
+<script>(function(){var B=31;function sxv(){try{fetch(location.pathname+(location.search?'&':'?')+'sxv='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/<!-- build (\d+) -->/);var last=+sessionStorage.getItem('sx_rl')||0;if(m&&+m[1]>B&&Date.now()-last>60000){sessionStorage.setItem('sx_rl',String(Date.now()));location.replace(location.pathname+'?sxv='+Date.now())}}).catch(function(){})}catch(e){}}sxv();setInterval(sxv,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)sxv()});window.addEventListener('focus',sxv)})();</script>
 </body></html>
-<!-- build 30 -->
+<!-- build 31 -->
