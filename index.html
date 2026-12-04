@@ -375,7 +375,7 @@ const c=S.clients.find(x=>x.id===cid);const tot=L.reduce((a,d)=>a+totals(d).ttc,
 if(!confirm(T('دمج')+' '+L.length+' '+T('وثائق في بون واحد؟')+'\n'+(c?c.name:T('بدون زبون'))+' — '+fmt(tot)+' '+T('د.م')+'\n'+T('الدفعات ستنتقل، والأصليات ستُخفى (لا تُحذف).')))return;
 L.sort((a,b)=>a.date.localeCompare(b.date)||String(a.no).localeCompare(String(b.no),undefined,{numeric:true}));
 const nd={id:uid(),type:'bon',date:today(),client:cid,tva:0,lines:[],pays:[],paid:false,stk:0,note:T('بون مجمع من:')+' '+L.map(d=>(d.type==='devis'?'D':d.type==='bon'?'B':'F')+'-'+d.no).join('، '),mergedFrom:L.map(d=>d.id)};
-L.forEach(d=>{const f=d.type==='bon'?1:1+((+d.tva)||0)/100;(d.lines||[]).forEach(l=>{const nl={name:l.name,qty:l.qty,price:Math.round(l.price*f*100)/100};if(l.pid)nl.pid=l.pid;nd.lines.push(nl)});(d.pays||[]).forEach(p=>nd.pays.push({date:p.date,amt:p.amt}))});
+L.forEach(d=>{const f=d.type==='bon'?1:1+((+d.tva)||0)/100;(d.lines||[]).forEach(l=>{const nl={name:l.name,qty:l.qty,price:Math.round(l.price*f*100)/100};if(l.pid)nl.pid=l.pid;nd.lines.push(nl)});(d.pays||[]).forEach(p=>{var np={date:p.date,amt:p.amt};if(p.chq)np.chq=p.chq;nd.pays.push(np)})});
 nd.pays.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
 nd.no=(S.seq.bon=(S.seq.bon||0)+1);
 if(restAmt(nd)<=0)nd.paid=true;
@@ -921,6 +921,6 @@ document.addEventListener('pointermove',function(e){if(Math.abs(e.clientX-sx)>10
 document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('tr.srow'))e.preventDefault()});
 document.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('tr.srow');if(!r||e.target.closest('button'))return;if(fired){fired=false;e.preventDefault();return}if(selP.size)toggleP(r.dataset.id)},true)})();document.getElementById("logo").onclick=function(){if((draft||edit)&&!confirm("عندك معلومات مكتوبة ماتسجلاتش. واش تبغي تبدا من الأول؟ غادي تضيع."))return;location.reload()};
 </script>
-<script>(function(){var B=32;function sxv(){try{fetch(location.pathname+(location.search?'&':'?')+'sxv='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/<!-- build (\d+) -->/);var last=+sessionStorage.getItem('sx_rl')||0;if(m&&+m[1]>B&&Date.now()-last>60000){sessionStorage.setItem('sx_rl',String(Date.now()));location.replace(location.pathname+'?sxv='+Date.now())}}).catch(function(){})}catch(e){}}sxv();setInterval(sxv,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)sxv()});window.addEventListener('focus',sxv)})();</script>
+<script>(function(){var B=33;function sxv(){try{fetch(location.pathname+(location.search?'&':'?')+'sxv='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/<!-- build (\d+) -->/);var last=+sessionStorage.getItem('sx_rl')||0;if(m&&+m[1]>B&&Date.now()-last>60000){sessionStorage.setItem('sx_rl',String(Date.now()));location.replace(location.pathname+'?sxv='+Date.now())}}).catch(function(){})}catch(e){}}sxv();setInterval(sxv,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)sxv()});window.addEventListener('focus',sxv)})();</script>
 </body></html>
-<!-- build 32 -->
+<!-- build 33 -->
